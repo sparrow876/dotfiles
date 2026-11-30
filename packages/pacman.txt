@@ -182,6 +182,8 @@ nodejs               # some LSP servers installed by mason need it
 npm
 zathura
 zathura-pdf-mupdf
+python-numpy         # pdf-nord (zathura Ctrl+E dark copy): recolors the page images
+python-pillow        # pdf-nord: reads/writes the page images (+ poppler, tesseract)
 texlive-basic
 texlive-latexextra
 texlive-fontsrecommended

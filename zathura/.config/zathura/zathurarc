@@ -3,8 +3,9 @@
 # Options reference: `man zathurarc`.
 #
 # Handy keys: j/k scroll, J/K next/prev page, / search, Ctrl+G glass, Ctrl+R recolor
-# (dark mode for the page itself), R reload, d two-page view, Tab outline,
-# + / - zoom, a fit page, s fit width, q quit.
+# (dark mode for the page itself), Ctrl+E save a dark-mode copy of the PDF,
+# R reload, d two-page view, Tab outline, + / - zoom, a fit page, s fit width,
+# q quit.
 # Ctrl + left click on the PDF jumps to that line in Neovim (SyncTeX).
 
 # Nord palette
@@ -75,3 +76,10 @@ set highlight-fg            "#2E3440"
 include glass-off.conf
 include glass.conf
 map <C-g> feedkeys ":exec zathura-glass<Return>"
+
+# Ctrl+E: save a dark copy of this PDF, looking exactly like Ctrl+R (same
+# colours and formula, read from this file + glass-off.conf) as NAME-nord.pdf
+# next to it; a notification says when it's done. pdf-nord (bin/.local/bin ->
+# scripts/pdf-nord.sh) gets the path over D-Bus ($DBUS = this window), so
+# file names with spaces work. Also usable from a terminal: pdf-nord FILE.pdf
+map <C-e> feedkeys ":exec pdf-nord --zathura $DBUS<Return>"

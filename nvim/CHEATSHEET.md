@@ -135,7 +135,10 @@ Gutter signs: green bar = added, blue = changed, red = deleted.
 Zathura keys: `j/k` scroll, `J/K` page, `+/-` zoom, `s` fit width, `a` fit page,
 `d` two pages side by side, `Tab` outline, `/` search, **`Ctrl + r` dark mode
 for the page**, **`Ctrl + g` glass** (whole window slightly see-through,
-text included; on/off, remembered for new windows), `q` quit.
+text included; on/off, remembered for new windows), **`Ctrl + e` save a
+dark-mode copy** (`NAME-nord.pdf` next to the PDF, looks exactly like
+`Ctrl + r`; searchable; a notification says when it's done, ~4 s a page;
+from a terminal: `pdf-nord FILE.pdf`), `q` quit.
 
 Bibliographies with `biblatex` need `biber` (`sudo pacman -S biber`); plain
 `\bibliography{}` with BibTeX works out of the box.

@@ -106,12 +106,12 @@ AUR helper: **yay** (not paru).
 | `vesktop/` | Vesktop theme `rice.theme.css` (Blue Ice) |
 | `zsh/`, `kitty/`, `starship/`, `fastfetch/`, `lazygit/`, `bat/`, `rofi/`, `gtk/` | app configs (stowed) |
 | `nvim/` | Neovim (Nord): `init.lua`, `lua/{options,keymaps,autocmds}.lua`, `lua/plugins/*.lua` (one file per topic), `lazy-lock.json`; `CHEATSHEET.md` (not stowed) |
-| `zathura/` | zathurarc (Nord, SyncTeX, recolor on Ctrl+R, glass on Ctrl+G: glass-on/off.conf + git-ignored glass.conf link, bin/.local/bin/zathura-glass, Hyprland rule "zathura-glass" in hypr/conf/rules.lua) |
+| `zathura/` | zathurarc (Nord, SyncTeX, recolor on Ctrl+R, glass on Ctrl+G: glass-on/off.conf + git-ignored glass.conf link, bin/.local/bin/zathura-glass, Hyprland rule "zathura-glass" in hypr/conf/rules.lua; Ctrl+E dark copy: bin/.local/bin/pdf-nord -> scripts/pdf-nord.sh + pdf-nord-recolor.py) |
 | `mangohud/` | MangoHud.conf (Blue Ice colours) |
 | `gamemode/` | `gamemode.ini` (renice, screensaver inhibit) |
 | `thumbnailers/` | `pdf.thumbnailer` (PDF thumbnails in Nautilus via pdftoppm) |
 | `nautilus/` | nautilus-python extensions: Copy as Path, View All Images, Lock Folder |
-| `bin/` | `~/.local/bin` commands: ccmonitor, lockdir / unlockdir, view-all-images, zathura-glass |
+| `bin/` | `~/.local/bin` commands: ccmonitor, lockdir / unlockdir, pdf-nord, view-all-images, zathura-glass |
 | `mpd/`, `rmpc/` | MPD config (`~/Music`, 127.0.0.1:6600) and rmpc (config + `rice.ron` theme) |
 | `makepkg/` | `~/.config/pacman/makepkg.conf` (no -debug packages) |
 | `qimgv/` | qimgv theme (applied by `scripts/qimgv-theme.sh`) |
@@ -633,6 +633,26 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-11-30** — zathura Ctrl+E: save a dark copy of the open PDF that looks
+  exactly like zathura's dark mode (user request). zathura recolors rendered
+  pixels, so the copy is page images too: `pdftoppm` (300 dpi) →
+  `scripts/pdf-nord-recolor.py` (numpy port of `recolor_slow()` from zathura
+  2026.10.23 render.c, the path zathura takes for non-gray colors; keephue +
+  adjust-lightness read from the config, reverse-video not supported) →
+  `tesseract … pdf` (image + invisible OCR text, so `/` search works) →
+  `NAME-nord.pdf` next to the original (replaced on re-export; ~/Downloads if
+  the folder isn't writable). Colors from zathurarc + glass-off.conf (glass.conf
+  may be the translucent variant). The path comes over D-Bus (`$DBUS`,
+  property `filename`) because zathura splits `$FILE` on spaces. Map:
+  `feedkeys ":exec pdf-nord --zathura $DBUS<Return>"`. ~4 s/page (mostly OCR),
+  work files in ~/.cache/pdf-nord, one run per output (flock). Verified: page
+  background exactly #2E3440, output pixel-identical between runs, a path with
+  spaces, `exec` from a zathura window over D-Bus ExecuteCommand (the key
+  itself wasn't pressed in a test: focus stayed on the user's window).
+  Files: scripts/pdf-nord.sh, scripts/pdf-nord-recolor.py,
+  bin/.local/bin/pdf-nord, zathurarc, packages/pacman.txt (python-numpy,
+  python-pillow; installed as deps already), nvim/CHEATSHEET.md.
 
 - **2026-11-28** — Blender set to render on the RTX 3050 (user request), outside
   the repo (Blender's own binary files in ~/.config/blender/5.3/config/, not
