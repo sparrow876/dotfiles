@@ -46,6 +46,7 @@ STOW_PACKAGES=(
   rmpc        # terminal music player (+ rice.ron theme)
   nautilus    # Nautilus right-click "Copy as Path" (nautilus-python extension)
   makepkg     # ~/.config/pacman/makepkg.conf: no -debug packages from AUR builds
+  pipewire    # pipewire-pulse: newly connected speakers/headphones become the output
 )
 
 # Third-party code, cloned at a pinned commit. Nothing here is executed.
@@ -67,7 +68,8 @@ SHARED_DIRS=(".config/systemd" ".config/environment.d" ".local" ".config/autosta
 # there that must never end up in the repo (e.g. Nautilus bookmarks).
 NO_FOLD_DIRS=(".config/gtk-3.0" ".config/gtk-4.0" ".config/systemd/user" ".config/systemd/user/mpd.service.d" ".config/systemd/user/mpdris2-rs.service.d" ".config/environment.d" ".local/share/applications"
               ".config/qt5ct" ".config/qt6ct" ".config/qt5ct/colors" ".config/qt6ct/colors"
-              ".config/vesktop" ".config/vesktop/themes" ".local/bin")
+              ".config/vesktop" ".config/vesktop/themes" ".local/bin"
+              ".config/pipewire" ".config/pipewire/pipewire-pulse.conf.d")
 # ---------------------------------------------------------------------------
 
 c_blue=$'\e[38;2;127;179;255m'; c_warn=$'\e[38;2;242;198;109m'; c_err=$'\e[38;2;239;111;122m'; c_off=$'\e[0m'

@@ -314,7 +314,7 @@ More in [MAINTENANCE.md](MAINTENANCE.md) §8.
 ```
 hypr/ quickshell/ rofi/ kitty/ zsh/ starship/ fastfetch/ lazygit/ bat/ nvim/
 zathura/ gtk/ qt/ xdg/ applications/ systemd/ vesktop/ mangohud/ gamemode/
-thumbnailers/ nautilus/ bin/ mpd/ rmpc/ makepkg/
+thumbnailers/ nautilus/ bin/ mpd/ rmpc/ makepkg/ pipewire/
                       stow packages: each mirrors $HOME (e.g. kitty/.config/kitty/)
 quickshell/.config/quickshell/
     bar/ popups/ notifications/ osd/ overview/ panel/ powermenu/ wallpaper/

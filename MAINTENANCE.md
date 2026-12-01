@@ -114,6 +114,7 @@ AUR helper: **yay** (not paru).
 | `bin/` | `~/.local/bin` commands: ccmonitor, lockdir / unlockdir, pdf-nord, view-all-images, zathura-glass |
 | `mpd/`, `rmpc/` | MPD config (`~/Music`, 127.0.0.1:6600) and rmpc (config + `rice.ron` theme) |
 | `makepkg/` | `~/.config/pacman/makepkg.conf` (no -debug packages) |
+| `pipewire/` | `pipewire-pulse.conf.d/switch-on-connect.conf`: newly connected Bluetooth/USB outputs become the default (§4.4) |
 | `qimgv/` | qimgv theme (applied by `scripts/qimgv-theme.sh`) |
 | `system/GAMING.md` | Steam setup, launch options, controller, per-game notes |
 
@@ -414,6 +415,19 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   `pactl set-card-profile alsa_card.pci-0000_00_1f.3-platform-skl_hda_dsp_generic "HiFi (HDMI1, HDMI2, HDMI3, Mic1, Mic2, Speaker)"`.
   The AudioMenu hides Pro Audio devices.
 - PulseAudio/jack2 were replaced by pipewire-pulse/-jack during install.
+- **Default output**: WirePlumber keeps the user's past choices in order in
+  `~/.local/state/wireplumber/default-nodes` (`default.configured.audio.sink`,
+  `.0`, `.1`, …) and uses the first one available. A device never picked
+  before is never chosen by itself (a new Bluetooth speaker connected, audio
+  stayed on the laptop). `pipewire/…/switch-on-connect.conf` loads
+  pipewire-pulse's `module-switch-on-connect`: every newly appearing
+  external (non-PCI) output/input becomes the configured default, as if picked
+  by hand. It skips the laptop's own card and virtual nodes; `blocklist` is
+  case-insensitive HDMI (the module's default `hdmi` misses `HiFi__HDMI1__sink`).
+  Check it's loaded: `pactl list short modules | grep switch`. Config changes
+  need `systemctl --user restart pipewire-pulse` (drops Pulse clients for a
+  moment: Zen, cava); `pw-config -n pipewire-pulse.conf merge pulse.cmd`
+  shows the merged config without restarting.
 
 ### 4.5 Recording / capture
 
@@ -633,6 +647,19 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-01** — Bluetooth speaker (Decibel 24, paired before but never
+  chosen) connected at 20:33, yet audio kept playing on the laptop speaker
+  (then the speaker idled out and disconnected). Not an update. Cause:
+  WirePlumber's default-sink history (ACCENTUM Plus, then laptop Speaker) has
+  priority over new devices, and Decibel 24 wasn't in it. Fix: pipewire-pulse
+  `module-switch-on-connect` (new stow package `pipewire/`, HDMI blocklist made
+  case-insensitive), loaded live with `pactl load-module` (no restart);
+  default set to the speaker. Verified: default = laptop Speaker →
+  disconnect + reconnect Decibel 24 → default and the MPD stream moved to it
+  by themselves; `pw-config` shows the fragment merged. Files:
+  pipewire/.config/pipewire/pipewire-pulse.conf.d/switch-on-connect.conf,
+  install.sh (STOW_PACKAGES, NO_FOLD_DIRS), README.md, §2.2, §4.4.
 
 - **2026-11-30** — zathura Ctrl+E: save a dark copy of the open PDF that looks
   exactly like zathura's dark mode (user request). zathura recolors rendered
