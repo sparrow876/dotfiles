@@ -141,6 +141,10 @@ quits) or gamepadtester.com.
   `PROTON_LOG=1 prime-run gamemoderun mangohud %command%`, start it, then send
   me `~/steam-<appid>.log`. Also try another Proton version
   (*Properties → Compatibility*).
+- **You can switch workspaces while a game starts or runs.** Steam games open on
+  Steam's workspace even if you've moved on; while it's not on screen the game
+  keeps running at 15 fps (`render_unfocused` in `conf/games.lua`). Before
+  2026-12-02 it froze there instead, and ACC quit after 2 minutes.
 - **Choppy only in fullscreen, smooth in a window:** tearing flips are being
   rejected. Check `grep -c PAGE_FLIP_ASYNC $XDG_RUNTIME_DIR/hypr/*/hyprland.log`
   (should be 0). Fixed 2026-12-02 by `AQ_NO_MODIFIERS=1` (`conf/env.lua`,
@@ -169,13 +173,13 @@ the recommended Proton version and launch options here.
 - Windows-only game (no Linux build). Uses **GE-Proton11-12** (set
   2026-12-02): Properties → Compatibility → "Force the use of a specific Steam
   Play compatibility tool" → GE-Proton11-12.
-- Why not Valve's Proton: it ran on Proton 11.0 until Steam updated that to
-  **11.0-3** (2026-12-02). Since then ACC freezes on its first menu frame and
-  quits after 2 minutes with "Fatal error: GameThread timed out waiting for
-  RenderThread after 120.00 secs" (the window stays stuck on its workspace
-  until then). GE-Proton11-12 (newer DXVK) starts normally with the same
-  driver. Valve's Proton can be tried again after its next update: switch back
-  as in "Switching Proton versions" below (prefix aside first).
+- Why GE-Proton: on 2026-12-02 ACC froze on its first menu frame and quit
+  after 2 minutes ("Fatal error: GameThread timed out waiting for RenderThread
+  after 120.00 secs"). That was first blamed on Valve's Proton 11.0-3 update,
+  but the real cause was the game starting on a workspace that wasn't on
+  screen (fixed the same day, see §6). GE-Proton11-12 works, so it stays.
+  Valve's Proton would probably work again too (untested): switch back as in
+  "Switching Proton versions" below (prefix aside first).
 - ProtonDB: **Gold, trending Platinum**, 164 reports, strong confidence. No
   open Proton issue needs a workaround (ValveSoftware/Proton #1420).
 - Launch options: just the standard line, nothing game-specific:

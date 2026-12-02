@@ -22,6 +22,13 @@ hl.window_rule({
     no_shadow   = true,
     rounding    = 0,
     border_size = 0,
+    -- Keep drawing the game (at misc:render_unfocused_fps, 15) while its
+    -- workspace isn't shown. Without it Hyprland holds back hidden windows'
+    -- frames (render:not_shown_fifo_lock), an XWayland game on the RTX 3050
+    -- stalls on its next frame, and ACC quits after 2 min ("GameThread timed
+    -- out waiting for RenderThread"): e.g. when it opens on Steam's workspace
+    -- while you're on another one.
+    render_unfocused = true,
 })
 
 -- Anything that tells Hyprland it is a game (content-type protocol) also tears.

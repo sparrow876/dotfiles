@@ -407,6 +407,15 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   RC_CCS_CC/MC_CCS; aquamarine 0.16 doesn't check it and picked RC_CCS_CC
   (log: "GBM: Allocated a new buffer ... modifier"). `AQ_NO_MODIFIERS=1` in
   conf/env.lua avoids it (needs a log-out/in).
+- Hidden windows: Hyprland holds back frames of surfaces that aren't shown
+  (`render:not_shown_fifo_lock`, default 0 = always). An XWayland Vulkan app on
+  the RTX 3050 then blocks in `drm_syncobj_array_wait` forever (see
+  `/proc/<pid>/task/*/wchan`); UE4 games crash after 120 s ("GameThread timed
+  out waiting for RenderThread"). `render_unfocused = true` in the games rule
+  keeps them drawing at `misc:render_unfocused_fps` (15). Test without touching
+  the screen: `prime-run vkcube --wsi xcb --c 60` started via
+  `hl.dsp.exec_cmd(cmd, { workspace = "special:x silent" })` should exit in ~4 s
+  (XWayland vkcube has no class; match it by title "Vkcube X11").
 - A temporary rule at runtime: `hyprctl dispatch 'hl.window_rule({...})'` prints
   "expected a dispatcher" but registers the rule; `hyprctl reload` removes it.
 - GameMode needs the `gamemode` group (polkit rule + `nice -10` limit); without
@@ -603,10 +612,10 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 - Games: ACC and MGSV installed and run (standard launch options, both on
   GE-Proton11-12); ACC's LAN ufw rules, serverList.json and controller setup
   are postponed; BeamNG and AC not installed yet (GAMING.md §7).
-- **Pending (2026-12-02):** (1) after the next log-in, confirm
-  `AQ_NO_MODIFIERS` worked: hyprland.log "GBM: Allocated a new buffer" no
-  longer says RC_CCS_CC, and after a fullscreen game
-  `grep -c PAGE_FLIP_ASYNC` is 0. (2) With ACC closed, copy its setups, saves,
+- **Pending (2026-12-02):** (1) `AQ_NO_MODIFIERS` is active since the 18:08
+  reboot (hyprland.log: "AQ_NO_MODIFIERS enabled", buffers LINEAR); still to
+  confirm after a fullscreen game: `grep -c PAGE_FLIP_ASYNC` is 0 and the
+  game is smooth. (2) With ACC closed, copy its setups, saves,
   replays and results back from
   `~/.local/share/Steam/steamapps/compatdata/805550.bak-proton-11.0-3`, then
   delete that backup with the user's OK.
@@ -663,6 +672,23 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-02** — ACC again didn't start after the reboot (now on
+  GE-Proton11-12): window fullscreen on workspace 1 while the user was on
+  workspace 2, log stops at the first menu map, RTX 3050 idle, render thread
+  waiting on dxvk, driver thread waiting on XWayland; fatal 120 s timeout
+  again. Not an update. Cause: the game window opens on Steam's workspace
+  (initial workspace tracking), and Hyprland holds back frames of surfaces
+  that aren't shown (`render:not_shown_fifo_lock` = always), so the XWayland
+  Vulkan client never gets its buffers back (drm_syncobj wait). Reproduced
+  with `prime-run vkcube --wsi xcb --c 300` on a hidden special workspace:
+  0 CPU, never finishes. Fix: `render_unfocused = true` in the games rule.
+  With the same rule (runtime, title match) the hidden vkcube ran 60 frames
+  in 4.0 s, with not_shown_fifo_lock at its default 0 and at 1. So the
+  global option stays default. This was almost certainly the morning's hang
+  too (user was on another workspace both times); the Proton 11.0-3 link in
+  the entry below was coincidence. GE-Proton kept (works). Files:
+  hypr/.config/hypr/conf/games.lua, system/GAMING.md (ACC, §6), §4.3b.
+
 - **2026-12-02** — Fullscreen games choppy, smooth in a window (reported in
   ACC; affects every game, since the games rule turns tearing on). Not a new
   update: hyprland.log of this session (since 11-24) has 619,491 "atomic drm
@@ -689,7 +715,9 @@ root cause, fix, files.
   driver the day before. Fix: ACC forced to GE-Proton11-12 (DXVK 3.1.1 vs
   2.7.1), with a fresh prefix (old one moved to
   compatdata/805550.bak-proton-11.0-3, 521 MB; settings/saves to copy back,
-  §6). Verified: ACC starts and plays. Same error reported elsewhere:
+  §6). Verified: ACC starts and plays. **Correction (same day):** the real
+  cause was the hidden-workspace stall (entry above), not Proton 11.0-3.
+  Same error reported elsewhere:
   steamcommunity ACC discussion 755051497180501831, ValveSoftware/Proton
   #10244. Files: system/GAMING.md (ACC section).
 
