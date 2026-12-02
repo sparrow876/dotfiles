@@ -614,10 +614,8 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 - Games: ACC and MGSV installed and run (standard launch options, both on
   GE-Proton11-12); ACC's LAN ufw rules, serverList.json and controller setup
   are postponed; BeamNG and AC not installed yet (GAMING.md §7).
-- **Pending (2026-12-02):** (1) `AQ_NO_MODIFIERS` is active since the 18:08
-  reboot (hyprland.log: "AQ_NO_MODIFIERS enabled", buffers LINEAR); still to
-  confirm after a fullscreen game: `grep -c PAGE_FLIP_ASYNC` is 0 and the
-  game is smooth. (2) **ACC freezes if its workspace is hidden while it
+- **Pending (2026-12-02):** (1) done: `AQ_NO_MODIFIERS` verified (see the
+  §9 entry). (2) **ACC freezes if its workspace is hidden while it
   loads** (until the main menu shows; afterwards hiding it is fine, seen
   17:56–18:07). Fatal after 120 s. render_unfocused doesn't help; neither does
   render:not_shown_fifo_lock 1 or 2 set live on a frozen ACC. While frozen:
@@ -726,7 +724,9 @@ root cause, fix, files.
   not success. Fix: `hl.env("AQ_NO_MODIFIERS", "1")` (config loads before the
   backend: log lines "Creating the ConfigManager" → "Creating an Aquamarine
   backend"); Mesa then allocates X-tiled scanout buffers. Tearing stays on.
-  Takes effect after log-out/in; verification pending (§6). Fallback if it
+  Takes effect after log-out/in. Verified after the 18:08 reboot: log says
+  "AQ_NO_MODIFIERS enabled", buffers LINEAR; ACC fullscreen 18:28–18:42+ →
+  0 failed commits (was 619,491), user: smooth in fullscreen. Fallback if it
   misbehaves: remove that line (git revert) and, with the user's OK, turn
   tearing off instead (`immediate` in games.lua). Files:
   hypr/.config/hypr/conf/env.lua, games.lua (comment), system/GAMING.md §1/§6,
