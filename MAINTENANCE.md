@@ -626,12 +626,8 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   Wayland driver, no XWayland; native Wayland vkcube is fine hidden). Its
   window won't be `steam_app_805550` (only winex11 sets that), so the games
   rule needs its real app id. Workaround meanwhile: stay on ACC's workspace
-  until the menu shows. (3) ACC's settings were
-  restored 2026-12-02 from the old prefix; once the user confirms they look
-  right, delete (with their OK)
-  `~/.local/share/Steam/steamapps/compatdata/805550.bak-proton-11.0-3` (old
-  prefix, 521 MB) and `…/compatdata/805550.fresh-files-2026-12-02` (the fresh
-  prefix's default settings, 1 MB).
+  until the menu shows. Confirmed 18:28: user stayed on workspace 1 while it
+  loaded → started fine, fullscreen smooth, kept running hidden afterwards.
 - Open items: rclone sign-in (`rclone config`), Teams/Vesktop call pop-out
   titles for the `call-popouts` rule, Vesktop theme visual check, one
   suspend/resume test with NVIDIA. (Docked lid-close test dropped: the user
@@ -747,7 +743,9 @@ root cause, fix, files.
   TC, graphics, camera, ghost car, MoTeC) copied over the fresh defaults, plus
   `AppData/Local/AC2/Saved/Config/WindowsNoEditor/GameUserSettings.ini`;
   `diff -rq` identical. Savegames/Replay/Results were empty in both. The fresh
-  defaults are kept in compatdata/805550.fresh-files-2026-12-02.
+  defaults were kept in compatdata/805550.fresh-files-2026-12-02. User
+  confirmed the settings in-game; both backups (that and the old prefix
+  805550.bak-proton-11.0-3) deleted with their OK.
   Same error reported elsewhere:
   steamcommunity ACC discussion 755051497180501831, ValveSoftware/Proton
   #10244. Files: system/GAMING.md (ACC section).
