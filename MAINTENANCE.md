@@ -615,10 +615,13 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 - **Pending (2026-12-02):** (1) `AQ_NO_MODIFIERS` is active since the 18:08
   reboot (hyprland.log: "AQ_NO_MODIFIERS enabled", buffers LINEAR); still to
   confirm after a fullscreen game: `grep -c PAGE_FLIP_ASYNC` is 0 and the
-  game is smooth. (2) With ACC closed, copy its setups, saves,
-  replays and results back from
-  `~/.local/share/Steam/steamapps/compatdata/805550.bak-proton-11.0-3`, then
-  delete that backup with the user's OK.
+  game is smooth. Also confirm ACC starts while on another workspace
+  (`render_unfocused`); ACC hasn't run since either fix. (2) ACC's settings were
+  restored 2026-12-02 from the old prefix; once the user confirms they look
+  right, delete (with their OK)
+  `~/.local/share/Steam/steamapps/compatdata/805550.bak-proton-11.0-3` (old
+  prefix, 521 MB) and `…/compatdata/805550.fresh-files-2026-12-02` (the fresh
+  prefix's default settings, 1 MB).
 - Open items: rclone sign-in (`rclone config`), Teams/Vesktop call pop-out
   titles for the `call-popouts` rule, Vesktop theme visual check, one
   suspend/resume test with NVIDIA. (Docked lid-close test dropped: the user
@@ -717,6 +720,12 @@ root cause, fix, files.
   compatdata/805550.bak-proton-11.0-3, 521 MB; settings/saves to copy back,
   §6). Verified: ACC starts and plays. **Correction (same day):** the real
   cause was the hidden-workspace stall (entry above), not Proton 11.0-3.
+  Settings restored the same evening (ACC closed): the old prefix's
+  `Documents/Assetto Corsa Competizione/` (driver profile, controls with D-pad
+  TC, graphics, camera, ghost car, MoTeC) copied over the fresh defaults, plus
+  `AppData/Local/AC2/Saved/Config/WindowsNoEditor/GameUserSettings.ini`;
+  `diff -rq` identical. Savegames/Replay/Results were empty in both. The fresh
+  defaults are kept in compatdata/805550.fresh-files-2026-12-02.
   Same error reported elsewhere:
   steamcommunity ACC discussion 755051497180501831, ValveSoftware/Proton
   #10244. Files: system/GAMING.md (ACC section).
