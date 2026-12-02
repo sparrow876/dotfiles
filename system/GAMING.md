@@ -18,7 +18,8 @@ and run; BeamNG and Assetto Corsa aren't installed yet. Per-game sections are fi
   this laptop's wiring (the internal screen is connected to the iGPU).
 - Hyprland (`hypr/.config/hypr/conf/games.lua`) gives Steam games
   (`steam_app_*`) and gamescope: fullscreen, no blur/rounding/animations/borders,
-  and **tearing** (lower input latency; verified working with this setup). While
+  and **tearing** (lower input latency; on this laptop it needs `AQ_NO_MODIFIERS`
+  in `conf/env.lua`, see §6). While
   a game is fullscreen: notifications are muted (Do Not Disturb, critical ones
   still show) and the screen never dims/locks.
 - The laptop screen has no VRR (FreeSync/G-Sync), so there's no VRR setting.
@@ -140,6 +141,10 @@ quits) or gamepadtester.com.
   `PROTON_LOG=1 prime-run gamemoderun mangohud %command%`, start it, then send
   me `~/steam-<appid>.log`. Also try another Proton version
   (*Properties → Compatibility*).
+- **Choppy only in fullscreen, smooth in a window:** tearing flips are being
+  rejected. Check `grep -c PAGE_FLIP_ASYNC $XDG_RUNTIME_DIR/hypr/*/hyprland.log`
+  (should be 0). Fixed 2026-12-02 by `AQ_NO_MODIFIERS=1` (`conf/env.lua`,
+  MAINTENANCE §4.3b).
 - Stutter the first minutes of a new game is usually shaders compiling; Steam's
   *Shader Pre-Caching* (Settings → Downloads) is on by default, leave it on.
 - gamescope (a mini compositor some games like) is installed but not used by
@@ -161,8 +166,16 @@ the recommended Proton version and launch options here.
 
 ### Assetto Corsa Competizione (Steam app 805550)
 
-- Windows-only game (no Linux build), runs with **Proton 11.0** (the "Proton
-  Stable" default). Starts out of the box (checked 2026-11-10).
+- Windows-only game (no Linux build). Uses **GE-Proton11-12** (set
+  2026-12-02): Properties → Compatibility → "Force the use of a specific Steam
+  Play compatibility tool" → GE-Proton11-12.
+- Why not Valve's Proton: it ran on Proton 11.0 until Steam updated that to
+  **11.0-3** (2026-12-02). Since then ACC freezes on its first menu frame and
+  quits after 2 minutes with "Fatal error: GameThread timed out waiting for
+  RenderThread after 120.00 secs" (the window stays stuck on its workspace
+  until then). GE-Proton11-12 (newer DXVK) starts normally with the same
+  driver. Valve's Proton can be tried again after its next update: switch back
+  as in "Switching Proton versions" below (prefix aside first).
 - ProtonDB: **Gold, trending Platinum**, 164 reports, strong confidence. No
   open Proton issue needs a workaround (ValveSoftware/Proton #1420).
 - Launch options: just the standard line, nothing game-specific:

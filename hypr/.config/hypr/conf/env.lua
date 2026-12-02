@@ -10,6 +10,16 @@
 -- LIBVA_DRIVER_NAME=nvidia) here: they would push every app onto the RTX 3050.
 -- Apps that should use NVIDIA are started with `prime-run`.
 
+-- Tearing in fullscreen games (conf/games.lua) needs "async" page flips, and the
+-- Intel iGPU only allows those for some buffer layouts (the kernel lists them in
+-- the plane's IN_FORMATS_ASYNC). Aquamarine 0.16 ignores that list and picked
+-- Y_TILED_GEN12_RC_CCS_CC, which isn't on it: every tearing flip failed
+-- ("failed to commit: Invalid argument ... PAGE_FLIP_ASYNC" in hyprland.log) and
+-- fullscreen games were choppy. Without explicit modifiers Mesa allocates the
+-- screen buffers X-tiled, which can tear-flip. Read by aquamarine at startup
+-- (config is loaded before the backend), so it needs a log-out/in to apply.
+hl.env("AQ_NO_MODIFIERS", "1")
+
 -- Cursor
 hl.env("XCURSOR_THEME", "Bibata-Modern-Ice", true)
 hl.env("XCURSOR_SIZE", "24", true)

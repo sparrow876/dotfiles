@@ -2,9 +2,11 @@
 -- No blur/rounding/animations/shadows, fullscreen, and tearing ("immediate")
 -- for lower latency. Tearing only kicks in while the game is fullscreen and is
 -- the only thing on screen (`hyprctl monitors` shows tearingBlockedBy otherwise).
--- Verified 2026-11-09: tearing works with this hybrid setup (rendered on the
--- RTX 3050 via prime-run, shown through the Intel iGPU): `hyprctl monitors -j`
--- showed activelyTearing = true for a fullscreen immediate-mode window.
+-- With this hybrid setup (rendered on the RTX 3050 via prime-run, shown through
+-- the Intel iGPU) tearing needs AQ_NO_MODIFIERS (conf/env.lua); without it every
+-- tearing flip is rejected and fullscreen games are choppy (2026-12-02).
+-- activelyTearing in `hyprctl monitors -j` only means Hyprland tries; failures
+-- show in hyprland.log as "failed to commit ... PAGE_FLIP_ASYNC".
 -- The laptop panel has no VRR, so there is no VRR rule.
 -- Auto-DND while a game is fullscreen is handled by Quickshell (step 7).
 

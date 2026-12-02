@@ -397,8 +397,16 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   limits the stat rows to the RTX 3050 (two GPUs otherwise: GPU0/GPU1).
 - Testing: `vkcube` picks the discrete GPU by itself (use `--gpu_number 0` for
   Intel); under Wayland it has no app id (match it by title "vkcube").
-- Tearing verified with this hybrid setup: fullscreen `immediate` window from
-  `prime-run vkcube --present_mode 0` → `hyprctl monitors -j` activelyTearing true.
+- Tearing: `hyprctl monitors -j` activelyTearing true only means Hyprland *tries*
+  to tear (e.g. fullscreen `immediate` window from `prime-run vkcube
+  --present_mode 0`). Whether the flips succeed shows in hyprland.log: "failed
+  to commit: Invalid argument ... PAGE_FLIP_ASYNC" = rejected, frames dropped,
+  fullscreen games choppy. Cause on this iGPU: the screen buffers' modifier must
+  be in the primary plane's `IN_FORMATS_ASYNC` (`modetest -M i915 -p`, raw blob;
+  read-only). Alder Lake-P allows X/Y-tiled, Y_TILED_GEN12_RC_CCS and LINEAR, not
+  RC_CCS_CC/MC_CCS; aquamarine 0.16 doesn't check it and picked RC_CCS_CC
+  (log: "GBM: Allocated a new buffer ... modifier"). `AQ_NO_MODIFIERS=1` in
+  conf/env.lua avoids it (needs a log-out/in).
 - A temporary rule at runtime: `hyprctl dispatch 'hl.window_rule({...})'` prints
   "expected a dispatcher" but registers the rule; `hyprctl reload` removes it.
 - GameMode needs the `gamemode` group (polkit rule + `nice -10` limit); without
@@ -592,9 +600,16 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   inside the bar menu itself.
 - notify-send with an unknown icon name shows Papirus' grey ✕ instead of the
   bell fallback.
-- Games: ACC and MGSV installed and run (standard launch options); ACC's LAN
-  ufw rules, serverList.json and controller setup are postponed; BeamNG and AC
-  not installed yet (GAMING.md §7).
+- Games: ACC and MGSV installed and run (standard launch options, both on
+  GE-Proton11-12); ACC's LAN ufw rules, serverList.json and controller setup
+  are postponed; BeamNG and AC not installed yet (GAMING.md §7).
+- **Pending (2026-12-02):** (1) after the next log-in, confirm
+  `AQ_NO_MODIFIERS` worked: hyprland.log "GBM: Allocated a new buffer" no
+  longer says RC_CCS_CC, and after a fullscreen game
+  `grep -c PAGE_FLIP_ASYNC` is 0. (2) With ACC closed, copy its setups, saves,
+  replays and results back from
+  `~/.local/share/Steam/steamapps/compatdata/805550.bak-proton-11.0-3`, then
+  delete that backup with the user's OK.
 - Open items: rclone sign-in (`rclone config`), Teams/Vesktop call pop-out
   titles for the `call-popouts` rule, Vesktop theme visual check, one
   suspend/resume test with NVIDIA. (Docked lid-close test dropped: the user
@@ -647,6 +662,36 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-02** — Fullscreen games choppy, smooth in a window (reported in
+  ACC; affects every game, since the games rule turns tearing on). Not a new
+  update: hyprland.log of this session (since 11-24) has 619,491 "atomic drm
+  request: failed to commit: Invalid argument, flags: ATOMIC_NONBLOCK
+  PAGE_FLIP_EVENT PAGE_FLIP_ASYNC". Cause: aquamarine 0.16.0 allocates the
+  screen buffers as Y_TILED_GEN12_RC_CCS_CC, and i915 on Alder Lake-P doesn't
+  allow async (tearing) flips with that modifier (primary plane
+  IN_FORMATS_ASYNC: X/Y-tiled, RC_CCS, LINEAR only). The 11-09 "tearing
+  verified" check only looked at activelyTearing, which is Hyprland's intent,
+  not success. Fix: `hl.env("AQ_NO_MODIFIERS", "1")` (config loads before the
+  backend: log lines "Creating the ConfigManager" → "Creating an Aquamarine
+  backend"); Mesa then allocates X-tiled scanout buffers. Tearing stays on.
+  Takes effect after log-out/in; verification pending (§6). Fallback if it
+  misbehaves: remove that line (git revert) and, with the user's OK, turn
+  tearing off instead (`immediate` in games.lua). Files:
+  hypr/.config/hypr/conf/env.lua, games.lua (comment), system/GAMING.md §1/§6,
+  §4.3b.
+
+- **2026-12-02** — ACC wouldn't start: window stuck on workspace 1, then
+  "Fatal error: [Line: 1214] GameThread timed out waiting for RenderThread
+  after 120.00 secs" (crash log in the prefix's AppData/Local/AC2/Saved).
+  After Steam updated Proton 11.0 to 11.0-3 (12:02; hangs at 12:06, 12:08,
+  12:17). No NVIDIA Xid errors; MGSV ran on GE-Proton11-12 with the same
+  driver the day before. Fix: ACC forced to GE-Proton11-12 (DXVK 3.1.1 vs
+  2.7.1), with a fresh prefix (old one moved to
+  compatdata/805550.bak-proton-11.0-3, 521 MB; settings/saves to copy back,
+  §6). Verified: ACC starts and plays. Same error reported elsewhere:
+  steamcommunity ACC discussion 755051497180501831, ValveSoftware/Proton
+  #10244. Files: system/GAMING.md (ACC section).
 
 - **2026-12-01** — Bluetooth speaker (Decibel 24, paired before but never
   chosen) connected at 20:33, yet audio kept playing on the laptop speaker
