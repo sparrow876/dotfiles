@@ -23,11 +23,10 @@ hl.window_rule({
     rounding    = 0,
     border_size = 0,
     -- Keep drawing the game (at misc:render_unfocused_fps, 15) while its
-    -- workspace isn't shown. Without it Hyprland holds back hidden windows'
-    -- frames (render:not_shown_fifo_lock), an XWayland game on the RTX 3050
-    -- stalls on its next frame, and ACC quits after 2 min ("GameThread timed
-    -- out waiting for RenderThread"): e.g. when it opens on Steam's workspace
-    -- while you're on another one.
+    -- workspace isn't shown. Without it an XWayland Vulkan app on the RTX 3050
+    -- (tested: prime-run vkcube --wsi xcb) freezes as soon as it's hidden.
+    -- NOT enough for ACC: switching away while it loads still freezes it
+    -- (MAINTENANCE.md §6, 2026-12-02).
     render_unfocused = true,
 })
 

@@ -410,9 +410,11 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 - Hidden windows: Hyprland holds back frames of surfaces that aren't shown
   (`render:not_shown_fifo_lock`, default 0 = always). An XWayland Vulkan app on
   the RTX 3050 then blocks in `drm_syncobj_array_wait` forever (see
-  `/proc/<pid>/task/*/wchan`); UE4 games crash after 120 s ("GameThread timed
-  out waiting for RenderThread"). `render_unfocused = true` in the games rule
-  keeps them drawing at `misc:render_unfocused_fps` (15). Test without touching
+  `/proc/<pid>/task/*/wchan`). `render_unfocused = true` in the games rule
+  keeps them drawing at `misc:render_unfocused_fps` (15). That does NOT stop
+  ACC freezing when hidden during loading (its submit thread waits on an X11
+  reply instead; §6). Native Wayland vkcube (`--wsi wayland`) never froze
+  hidden, rule or not. Test without touching
   the screen: `prime-run vkcube --wsi xcb --c 60` started via
   `hl.dsp.exec_cmd(cmd, { workspace = "special:x silent" })` should exit in ~4 s
   (XWayland vkcube has no class; match it by title "Vkcube X11").
@@ -615,8 +617,18 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 - **Pending (2026-12-02):** (1) `AQ_NO_MODIFIERS` is active since the 18:08
   reboot (hyprland.log: "AQ_NO_MODIFIERS enabled", buffers LINEAR); still to
   confirm after a fullscreen game: `grep -c PAGE_FLIP_ASYNC` is 0 and the
-  game is smooth. Also confirm ACC starts while on another workspace
-  (`render_unfocused`); ACC hasn't run since either fix. (2) ACC's settings were
+  game is smooth. (2) **ACC freezes if its workspace is hidden while it
+  loads** (until the main menu shows; afterwards hiding it is fine, seen
+  17:56–18:07). Fatal after 120 s. render_unfocused doesn't help; neither does
+  render:not_shown_fifo_lock 1 or 2 set live on a frozen ACC. While frozen:
+  RTX 3050 idle, RenderThread futex, dxvk-submit in unix_stream_read (waiting
+  on an X11 reply/event), Xwayland idle in epoll; hidden windows aren't
+  Iconic (WM_STATE Normal). No stack trace possible (ptrace_scope 1, Steam
+  is the parent). Next test: launch option `PROTON_ENABLE_WAYLAND=1` (Wine
+  Wayland driver, no XWayland; native Wayland vkcube is fine hidden). Its
+  window won't be `steam_app_805550` (only winex11 sets that), so the games
+  rule needs its real app id. Workaround meanwhile: stay on ACC's workspace
+  until the menu shows. (3) ACC's settings were
   restored 2026-12-02 from the old prefix; once the user confirms they look
   right, delete (with their OK)
   `~/.local/share/Steam/steamapps/compatdata/805550.bak-proton-11.0-3` (old
@@ -674,6 +686,16 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-02** — The render_unfocused fix below did NOT fix ACC: launched
+  18:19:58 with the rule active, the user switched to workspace 2 during
+  loading, and it froze at the first menu frame again. The entry below is
+  wrong about the cause: Steam's workspace token expires after 10 s
+  (`misc:initial_workspace_token_timeout`), so ACC opened on the workspace
+  the user was on; they switched away while it loaded. vkcube's freeze was a
+  different one (GPU sync object, which render_unfocused does fix; ACC waits
+  on X11 instead). ACC still open: §6 (2). Docs corrected: games.lua comment,
+  GAMING.md §6 + ACC, §4.3b.
 
 - **2026-12-02** — ACC again didn't start after the reboot (now on
   GE-Proton11-12): window fullscreen on workspace 1 while the user was on

@@ -141,10 +141,11 @@ quits) or gamepadtester.com.
   `PROTON_LOG=1 prime-run gamemoderun mangohud %command%`, start it, then send
   me `~/steam-<appid>.log`. Also try another Proton version
   (*Properties → Compatibility*).
-- **You can switch workspaces while a game starts or runs.** Steam games open on
-  Steam's workspace even if you've moved on; while it's not on screen the game
-  keeps running at 15 fps (`render_unfocused` in `conf/games.lua`). Before
-  2026-12-02 it froze there instead, and ACC quit after 2 minutes.
+- **ACC: stay on its workspace until the main menu shows.** Switching to
+  another workspace while it loads freezes it, and it quits after 2 minutes
+  ("GameThread timed out waiting for RenderThread"). Once the menu is up,
+  switching away is fine. Open issue (MAINTENANCE.md §6). Other games keep
+  running at 15 fps while hidden (`render_unfocused` in `conf/games.lua`).
 - **Choppy only in fullscreen, smooth in a window:** tearing flips are being
   rejected. Check `grep -c PAGE_FLIP_ASYNC $XDG_RUNTIME_DIR/hypr/*/hyprland.log`
   (should be 0). Fixed 2026-12-02 by `AQ_NO_MODIFIERS=1` (`conf/env.lua`,
@@ -176,8 +177,8 @@ the recommended Proton version and launch options here.
 - Why GE-Proton: on 2026-12-02 ACC froze on its first menu frame and quit
   after 2 minutes ("Fatal error: GameThread timed out waiting for RenderThread
   after 120.00 secs"). That was first blamed on Valve's Proton 11.0-3 update,
-  but the real cause was the game starting on a workspace that wasn't on
-  screen (fixed the same day, see §6). GE-Proton11-12 works, so it stays.
+  but the real cause was switching to another workspace while it loaded (see
+  §6). GE-Proton11-12 works, so it stays.
   Valve's Proton would probably work again too (untested): switch back as in
   "Switching Proton versions" below (prefix aside first).
 - ProtonDB: **Gold, trending Platinum**, 164 reports, strong confidence. No
