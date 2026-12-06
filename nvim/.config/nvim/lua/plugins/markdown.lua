@@ -72,13 +72,26 @@ return {
         },
         convert = {
           magick = {
-            -- Make formula images at the screen's own resolution (snacks'
-            -- 96 dpi × its cell-size scale), so kitty shows them ~1:1. The
-            -- default 192 dpi got shrunk by kitty to less than half, and its
-            -- fast scaling made the edges look slightly jagged.
+            -- Formula images, made so kitty shows them pixel for pixel:
+            -- kitty scales an image to fill its box of text cells with fast
+            -- GPU filtering, which looked jagged when shrinking (snacks'
+            -- default 192 dpi) and blurred when enlarging (an image a few
+            -- pixels short of a whole cell). So: draw at 4× the screen's
+            -- resolution (snacks' 96 dpi × its cell-size scale), shrink with a
+            -- sharp filter + a light sharpen (crisper than drawing small), pad
+            -- to whole cells (centred), and tag it with the screen resolution
+            -- so snacks sizes it 1:1.
             math = function()
-              local dpi = math.floor(96 * Snacks.image.terminal.size().scale + 0.5)
-              return { "-density", dpi, "{src}[{page}]", "-trim" }
+              local t = Snacks.image.terminal.size()
+              local dpi = math.floor(96 * t.scale + 0.5)
+              local cw, ch = t.cell_width, t.cell_height
+              return {
+                "-density", 4 * dpi, "{src}[{page}]", "-trim",
+                "-filter", "Lanczos", "-resize", "25%", "-unsharp", "0x0.6+1.0+0",
+                "-background", "none", "-gravity", "center",
+                "-extent", ("%%[fx:ceil(w/%s)*%s]x%%[fx:ceil(h/%s)*%s]"):format(cw, cw, ch, ch),
+                "-units", "PixelsPerInch", "-density", dpi,
+              }
             end,
           },
         },

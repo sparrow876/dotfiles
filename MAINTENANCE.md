@@ -360,8 +360,10 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   `render_modes = true` (drawn in every mode; its anti_conceal keeps only the
   cursor line raw) + snacks.nvim with ONLY `image` enabled for formulas
   (pdflatex + magick → PNG in ~/.cache/nvim/snacks/image, shown with kitty
-  Unicode placeholders; made at 96 dpi × snacks' cell scale in \small so kitty
-  shows them ~1:1 — its scaling of bigger images looks jagged; needs the `latex` parser, used only for Markdown's
+  Unicode placeholders; made at 4× and shrunk (Lanczos + unsharp), padded to
+  whole cells, tagged 96 dpi × snacks' cell scale, in \small, so kitty
+  shows them 1:1 — kitty's own scaling looks jagged (down) or blurred (up);
+  snacks caches PNGs by formula, so clear the cache after changing this; needs the `latex` parser, used only for Markdown's
   injected math). snacks attaches to every language that has an images.scm
   query, latex included; .tex buffers are skipped by setting
   `vim.b.snacks_image_attached = true` on FileType tex (snacks' own guard,
@@ -755,6 +757,22 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-06** — Markdown formulas then looked blurred (user screenshot).
+  Measured on the screenshot: the inline formula image (98×20) was shown
+  113×23, i.e. kitty enlarges an image to fill its box of whole cells
+  (snacks rounds sizes up to cells), and the small direct render (gs
+  anti-aliasing at 120 dpi) is soft on its own. Compared variants rendered
+  at the real size (current, 4× supersample + Lanczos, + unsharp, Palatino,
+  Times, sans math): supersample + sharpen is clearly crisper; Palatino has
+  bolder strokes (kept Computer Modern). New magick math args: -density 4×,
+  -trim, Lanczos resize 25 %, -unsharp 0x0.6+1.0+0, -extent to whole cells
+  (fx ceil(w/cw)*cw × ceil(h/ch)*ch, centred), -density = screen dpi → the
+  two test formulas are exactly 100×23 / 100×46 = 10×1 / 10×2 cells, shown
+  1:1. Cleared the snacks image cache again (it caches by formula, not by
+  settings: after changing convert args always clear it). Note: formulas in
+  a sentence taller than one row get padded to 2 rows and squeezed 0.5 by
+  snacks' inline rule. Files: nvim/.config/nvim/lua/plugins/markdown.lua.
 
 - **2026-12-06** — Markdown formulas looked slightly jagged (user). Cause:
   snacks makes math PNGs at 192 dpi in \Large (x²+y²=z²: 231×51 px) and
