@@ -100,7 +100,12 @@ config lives in this repo and is linked into place with GNU Stow.
   save); brackets and `$…$` (in LaTeX) close themselves without getting in the
   way.
 - LaTeX with live preview in zathura (SyncTeX both ways), Rust with
-  rust-analyzer and clippy.
+  rust-analyzer and clippy, C/C++ with clangd.
+- **Competitive programming (C++)**: **Space c p** opens a CP Editor-style
+  panel next to the code: Messages, test cases with AC / WA / TLE / RE
+  verdicts, Input / Output / Expected. **Space r** compiles and runs every
+  test; problems (with their sample tests) come straight from the browser via
+  Competitive Companion. Details: [nvim/CHEATSHEET.md](nvim/CHEATSHEET.md) §9.
 
 **Files and apps**
 - **Nautilus**: Nord, Google Drive via rclone, PDF thumbnails, right-click
@@ -314,7 +319,7 @@ More in [MAINTENANCE.md](MAINTENANCE.md) §8.
 ```
 hypr/ quickshell/ rofi/ kitty/ zsh/ starship/ fastfetch/ lazygit/ bat/ nvim/
 zathura/ gtk/ qt/ xdg/ applications/ systemd/ vesktop/ mangohud/ gamemode/
-thumbnailers/ nautilus/ bin/ mpd/ rmpc/ makepkg/ pipewire/
+thumbnailers/ nautilus/ bin/ mpd/ rmpc/ makepkg/ pipewire/ clangd/
                       stow packages: each mirrors $HOME (e.g. kitty/.config/kitty/)
 quickshell/.config/quickshell/
     bar/ popups/ notifications/ osd/ overview/ panel/ powermenu/ wallpaper/
@@ -343,7 +348,10 @@ screen, GPL-3.0; cloned by `install.sh`, not included here) ·
 starship, fastfetch, eza, bat, ripgrep, fd, fzf, zoxide, lazygit ·
 [Neovim](https://neovim.io) with lazy.nvim, nord.nvim, Telescope,
 nvim-treesitter, mason, blink.cmp, conform.nvim, nvim-autopairs, neo-tree,
-lualine, bufferline, which-key, gitsigns, toggleterm, vimtex · zathura ·
+lualine, bufferline, which-key, gitsigns, toggleterm, vimtex; CP mode follows
+[CP Editor](https://cpeditor.org)'s layout and judging rules (own code, no CP
+Editor files) and receives problems from
+[Competitive Companion](https://github.com/jmerle/competitive-companion) · zathura ·
 grim, slurp, satty, hyprpicker, tesseract,
 [pix2tex](https://github.com/lukas-blecher/LaTeX-OCR), gpu-screen-recorder,
 cliphist · MPD, rmpc · qimgv ·

@@ -37,3 +37,12 @@ map("v", ">", ">gv", "Indent right")
 
 -- Diagnostics (errors/warnings)
 map("n", "<leader>d", vim.diagnostic.open_float, "Show the error under the cursor")
+
+-- Competitive programming mode (C++, CP Editor style): lua/cp/, CHEATSHEET.md.
+-- Its own keys (Space r, Space p …, ]t / [t) exist only while it's on.
+map("n", "<leader>cp", function() require("cp").toggle() end, "CP mode on/off (competitive programming)")
+vim.api.nvim_create_user_command("CP", function(o) require("cp").command(o.fargs) end, {
+  nargs = "*",
+  desc = "Competitive programming mode",
+  complete = function(arg, line) return require("cp").complete(arg, line) end,
+})

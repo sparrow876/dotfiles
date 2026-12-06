@@ -44,6 +44,7 @@ return {
         { "<leader>l", group = "LaTeX" },
         { "<leader>c", group = "code" },
         { "<leader>b", group = "buffer" },
+        { "<leader>p", group = "competitive programming (CP mode)" },
       },
     },
   },

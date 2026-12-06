@@ -105,7 +105,8 @@ AUR helper: **yay** (not paru).
 | `qt/` | qt5ct/qt6ct colour files (Blue Ice) |
 | `vesktop/` | Vesktop theme `rice.theme.css` (Blue Ice) |
 | `zsh/`, `kitty/`, `starship/`, `fastfetch/`, `lazygit/`, `bat/`, `rofi/`, `gtk/` | app configs (stowed) |
-| `nvim/` | Neovim (Nord): `init.lua`, `lua/{options,keymaps,autocmds}.lua`, `lua/plugins/*.lua` (one file per topic), `lazy-lock.json`; `CHEATSHEET.md` (not stowed) |
+| `nvim/` | Neovim (Nord): `init.lua`, `lua/{options,keymaps,autocmds}.lua`, `lua/plugins/*.lua` (one file per topic), `lazy-lock.json`; `lua/cp/` CP mode (competitive programming, §4.2b: init/ui/judge/tests/companion) + `templates/cp.cpp`; `CHEATSHEET.md` (not stowed) |
+| `clangd/` | `~/.config/clangd/config.yaml` (C files: drop the C++20 fallback flag set in nvim lsp.lua) |
 | `zathura/` | zathurarc (Nord, SyncTeX, recolor on Ctrl+R, glass on Ctrl+G: glass-on/off.conf + git-ignored glass.conf link, bin/.local/bin/zathura-glass, Hyprland rule "zathura-glass" in hypr/conf/rules.lua; Ctrl+E dark copy: bin/.local/bin/pdf-nord -> scripts/pdf-nord.sh + pdf-nord-recolor.py) |
 | `mangohud/` | MangoHud.conf (Blue Ice colours) |
 | `gamemode/` | `gamemode.ini` (renice, screensaver inhibit) |
@@ -355,6 +356,32 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   Verify by sampling pixels with grim (padding = exactly `#2E3440` in nvim).
 - blink.cmp uses the Lua fuzzy matcher (no prebuilt binary download);
   `:checkhealth` warns about that, expected.
+- **CP mode** (`lua/cp/`, Space c p; user guide: nvim/CHEATSHEET.md §9) is
+  own code modelled on CP Editor (rules read from its source at commit
+  2a89e75: settings.json defaults, Checker.cpp, mainwindow.cpp onRunFinished;
+  none of its GPL code copied). Pieces: init.lua (on/off, keys, actions,
+  Competitive Companion handling), ui.lua (panel windows: winfixbuf +
+  winfixwidth; the strip is a 1-line buffer with click "hits"; buttons are
+  winbar `%@v:lua.CpPanelClick@` labels), judge.lua (vim.system + own timer
+  kill for TLE, stdout counted for the 500k output limit, Lua checkers),
+  tests.lua (A_k.in/.ans as real file buffers, filetype `cptest`,
+  `vim.b.completion = false`, written on InsertLeave/TextChanged; settings in
+  stdpath("state")/cp-problems.json), companion.lua (vim.uv TCP server on
+  127.0.0.1:10045 only while on; libuv reports EADDRINUSE at listen()).
+  Its keys are global only while on; `]t`/`[t` (Neovim's tag-jump defaults)
+  are saved with maparg() and put back with mapset() when off. Closing any
+  panel window turns the mode off (WinClosed → scheduled, layout changes
+  aren't allowed inside it); QuitPre in the last code window closes the
+  panel so `:q` still quits.
+- Test CP mode headless with its own state/cache so nothing real changes:
+  `XDG_STATE_HOME=… XDG_CACHE_HOME=… nvim --headless -c "luafile t.lua"` in a
+  scratch folder; compile/run results are in the `cp://messages` buffer
+  (`require("cp.ui").buf.messages`), wait with `vim.wait`. A POST to
+  127.0.0.1:10045 with curl simulates Competitive Companion.
+- clangd: system binary (clang package), `vim.lsp.enable("clangd")` in
+  lsp.lua; fallbackFlags `-std=gnu++20` for files without
+  compile_commands.json, removed again for `*.c` by clangd/.config/clangd/
+  config.yaml (a C file with a C++ -std is an error).
 
 ### 4.2c Network (NetworkManager)
 
@@ -680,6 +707,40 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-06** — Competitive programming mode for C++ in Neovim (user:
+  "copy cp-editor type layout and rules", toggleable). Built in-repo (no
+  plugin) after reading CP Editor's source (commit 2a89e75). Space c p /
+  `:CP` toggles a right-hand panel (45 % wide): Messages (CP Editor's log
+  wording) with clickable Compile and Run / Run / Compile buttons, a test
+  strip with AC/WA/TLE/RE/** badges, and Input / Output / Expected of the
+  selected test. Rules as CP Editor: save before compile, binary in
+  ~/.cache/nvim/cp/<hash>/, all non-empty tests in parallel, TL default
+  5000 ms (TLE = killed at the limit), non-zero exit = RE, 500k output
+  limit, check only when output and expected are both non-empty, default
+  checker "ignore trailing spaces" + strict/wcmp/ncmp/rcmp4/6/9/nyesno in
+  Lua + custom testlib checker; tests as `<name>_<k>.in/.ans` beside the
+  code; Competitive Companion on port 10045 (creates `B.cpp` from "B. Two
+  Sums" with tests + TL; existing files keep code and tests). Deliberate
+  differences: g++ -std=gnu++20 -O2 -Wall -DLOCAL (CP Editor: c++ -Wall),
+  unlimited stack, Companion's time limit applied, first failed test shown
+  after a run, a one-line result summary, crash signal named. Keys exist
+  only while on: Space r (compile+run), Space p b/r/t/k/a/x/d/y/e/l/j/m,
+  ]t/[t. Also added clangd for C/C++ (it wasn't enabled; CP Editor uses it
+  too) with a C++20 fallback and a new stow package `clangd/` for the
+  C-file exception; autopairs off in test buffers (filetype cptest).
+  Verified headless (own state/cache dirs): layout 6 windows at 213×52
+  and 120×34, template + cursor, verdicts AC/WA/TLE (998 ms at TL 1000)/
+  RE (exit 3, SIGSEGV)/output limit/**, all checkers, diff, delete +
+  renumbering, Companion POST → B.cpp opened + AC run, terminal run,
+  `:CP` completion, settings persisted, off restores `]t`, closing a panel
+  window / QuitPre, clangd: C++20 code clean, C file clean, real error
+  reported, normal startup without messages. Not yet tried by the user in
+  a real window. Files: nvim/.config/nvim/lua/cp/{init,ui,judge,tests,
+  companion}.lua, nvim/.config/nvim/templates/cp.cpp, lua/keymaps.lua,
+  lua/plugins/{lsp,autopairs,ui}.lua, clangd/.config/clangd/config.yaml,
+  install.sh (STOW_PACKAGES), nvim/CHEATSHEET.md §9, README.md,
+  MAINTENANCE.md §2.2, §4.2b.
 
 - **2026-12-02** — The render_unfocused fix below did NOT fix ACC: launched
   18:19:58 with the rule active, the user switched to workspace 2 during

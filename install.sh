@@ -47,6 +47,7 @@ STOW_PACKAGES=(
   nautilus    # Nautilus right-click "Copy as Path" (nautilus-python extension)
   makepkg     # ~/.config/pacman/makepkg.conf: no -debug packages from AUR builds
   pipewire    # pipewire-pulse: newly connected speakers/headphones become the output
+  clangd      # C/C++ language server settings (C files: no C++ standard flag)
 )
 
 # Third-party code, cloned at a pinned commit. Nothing here is executed.

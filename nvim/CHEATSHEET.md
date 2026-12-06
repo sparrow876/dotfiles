@@ -81,7 +81,9 @@ Enter to open, `Esc` to close.
 
 Installed for: Lua, LaTeX (texlab), Python (pyright), Bash, Markdown, Rust
 (rust-analyzer from rustup; Rust files are formatted on save and checked with
-clippy; open a file inside a Cargo project, i.e. a folder with `Cargo.toml`).
+clippy; open a file inside a Cargo project, i.e. a folder with `Cargo.toml`),
+C/C++ (clangd; single files are checked as GNU C++20, the same standard CP mode
+compiles with, section 9).
 Errors show as coloured text at the end of the line and signs in the gutter.
 
 | Keys | Does |
@@ -143,7 +145,81 @@ from a terminal: `pdf-nord FILE.pdf`), `q` quit.
 Bibliographies with `biblatex` need `biber` (`sudo pacman -S biber`); plain
 `\bibliography{}` with BibTeX works out of the box.
 
-## 9. Maintenance
+## 9. Competitive programming (C++, "CP mode")
+
+A CP Editor-style setup inside Neovim. **`Space c p` turns it on and off**
+(or `:CP`). Open a `.cpp` file first, or press `Space c p` anywhere and type a
+file name (e.g. `A.cpp`). A new file starts from a template.
+
+```
+┌──────────────────┬───────────────────────────────────────────────────────┐
+│                  │ Messages  ▶ Compile and Run  Run  Compile    A.cpp · TL│
+│                  │ 12:04:31 [Compiler] Compilation has finished          │
+│                  │ 12:04:31 [Runner[2]] Execution for test case #2 ...   │
+│   your code      ├───────────────────────────────────────────────────────┤
+│                  │  #1 AC 12ms    #2 WA 8ms    #3 **    +                │
+│                  ├─────────────────┬─────────────────┬───────────────────┤
+│                  │ Input #2        │ Output #2 WA    │ Expected #2       │
+└──────────────────┴─────────────────┴─────────────────┴───────────────────┘
+```
+
+| Keys (only while CP mode is on) | Does |
+|------|------|
+| `Space r` | **save, compile and run every test** (CP Editor: Compile and Run) |
+| `Space p b` | compile only |
+| `Space p r` | run every test again without compiling |
+| `Space p t` | run only the test that's shown |
+| `Space p k` | stop the running program |
+| `]t` / `[t` | next / previous test (or click it in the test row; `+` adds one) |
+| `Space p a` / `Space p x` | add a test / delete the shown one |
+| `Space p d` | diff: Output and Expected side by side with the differences marked (again to turn off) |
+| `Space p y` | copy Output into Expected |
+| `Space p e` | run in a terminal and type the input yourself (`Ctrl + d` ends the input; interactive problems) |
+| `Space p l` | time limit (default 5000 ms; problems from the browser bring their own) |
+| `Space p j` | checker: how Output is compared with Expected (below) |
+| `Space p m` | clear Messages |
+
+The three buttons in the Messages title (**Compile and Run**, **Run**,
+**Compile**) also work with the mouse. Move between the panel parts with
+`Ctrl + h/j/k/l` like any split. Type test data straight into **Input** and
+**Expected**; it's saved as you go.
+
+**Verdicts** (CP Editor's rules): **AC** accepted (green), **WA** wrong answer
+(red), **TLE** still running at the time limit, so it was stopped (yellow),
+**RE** crashed or exited with a non-zero code (purple), **\*\*** not checked
+(the test has no Expected, or the program printed nothing). Tests with an empty
+Input are skipped. Messages shows how long each test took, the compiler's
+errors and warnings, and anything the program printed to `cerr`. After a run
+the first failed test is shown. Compiler errors are also in the quickfix list:
+`]q` / `[q` jump to them in the code.
+
+**Compiler:** `g++ -std=gnu++20 -O2 -Wall -DLOCAL`. `-DLOCAL` means code
+between `#ifdef LOCAL` and `#endif` (debug prints) runs here but not on the
+judge. Programs get an unlimited stack, so deep recursion doesn't crash.
+
+**Checkers** (`Space p j`): ignore trailing spaces (default: lines must match,
+spaces at line ends and blank lines at the end don't count) · strict · words
+(any spacing) · integers · real numbers with error 1e-4 / 1e-6 / 1e-9 · YES/NO
+in any case · your own [testlib](https://github.com/MikeMirzayanov/testlib)
+checker (`checker.cpp` with `testlib.h` next to it, compiled for you).
+
+**Files:** tests sit next to the code as `A_1.in` / `A_1.ans`, `A_2.in` /
+`A_2.ans`, ... (CP Editor's names). The compiled program goes to
+`~/.cache/nvim/cp/`, not into your folder. The time limit and checker are
+remembered per file.
+
+**Getting problems from the browser:** install the **Competitive Companion**
+extension in Zen (Firefox add-ons). On a problem page (Codeforces, AtCoder,
+CodeChef, CSES, ...) click its green **+** while CP mode is on: Neovim creates
+`B.cpp` (from "B. Two Sums") next to the current file, with the sample tests and
+the time limit, and opens it. A file that already exists keeps its code and
+tests. (Neovim listens on port 10045, CP Editor's, on this laptop only, and
+only while CP mode is on.)
+
+**Template:** `~/dotfiles/nvim/.config/nvim/templates/cp.cpp`; the cursor
+starts where `/*cursor*/` is.
+
+## 10. Maintenance
 
 | Command | Does |
 |---------|------|

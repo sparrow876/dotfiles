@@ -32,6 +32,17 @@ return {
         settings = { ["rust-analyzer"] = { check = { command = "clippy" } } },
       })
       vim.lsp.enable("rust_analyzer")
+
+      -- C/C++: clangd from the clang package (not mason). Files without a
+      -- compile_commands.json (single files, competitive programming) are
+      -- checked as GNU C++20, like CP mode compiles them (lua/cp/judge.lua);
+      -- ~/.config/clangd/config.yaml drops that flag again for C files.
+      -- No automatic #include lines when completing (<bits/stdc++.h> has all).
+      vim.lsp.config("clangd", {
+        cmd = { "clangd", "--header-insertion=never" },
+        init_options = { fallbackFlags = { "-std=gnu++20" } },
+      })
+      vim.lsp.enable("clangd")
       -- Formatting (Space c f, Rust on save): lua/plugins/format.lua
 
       vim.diagnostic.config({ virtual_text = true, severity_sort = true, float = { border = "rounded" } })

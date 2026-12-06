@@ -18,7 +18,10 @@ return {
     local Rule = require("nvim-autopairs.rule")
     local cond = require("nvim-autopairs.conds")
 
-    npairs.setup({}) -- defaults: skip-over, Backspace and Enter handling as above
+    npairs.setup({ -- defaults: skip-over, Backspace and Enter handling as above
+      -- ...but not in CP mode's test-case files (input data, not code)
+      disable_filetype = { "TelescopePrompt", "spectre_panel", "snacks_picker_input", "cptest" },
+    })
 
     local tex = { "tex", "plaintex" }
     for _, char in ipairs({ "`", "'" }) do

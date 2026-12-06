@@ -1,0 +1,10 @@
+# clangd: the C/C++ language server Neovim uses (nvim lua/plugins/lsp.lua).
+#
+# Files without a compile_commands.json (single files, competitive
+# programming) are checked with GNU C++20, the standard CP mode compiles with
+# (fallbackFlags in lsp.lua). That flag is C++-only, so it's dropped again for
+# C files here. Projects with a compile_commands.json keep their own flags.
+If:
+  PathMatch: .*\.c
+CompileFlags:
+  Remove: [-std=gnu++20]
