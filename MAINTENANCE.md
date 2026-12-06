@@ -368,6 +368,7 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   `vim.b.completion = false`, written on InsertLeave/TextChanged; settings in
   stdpath("state")/cp-problems.json), companion.lua (vim.uv TCP server on
   127.0.0.1:10045 only while on; libuv reports EADDRINUSE at listen()).
+  Browser problems land in `M.root` (~/cp)/<site>/<contest>/ (problem_place()).
   Its keys are global only while on; `]t`/`[t` (Neovim's tag-jump defaults)
   are saved with maparg() and put back with mapset() when off. Closing any
   panel window turns the mode off (WinClosed → scheduled, layout changes
@@ -707,6 +708,22 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-06** — CP mode starts without a file (user: having to make a
+  temp file first was confusing when problems come from the browser). Space
+  c p in a non-C++ buffer now opens an empty panel (strip + Messages say what
+  to do; actions just notify "open a .cpp file first") instead of asking
+  for a file name. New `Space p n` / `:CP new` (CP Editor's New File).
+  Problems from Competitive Companion no longer go to the current folder
+  (Neovim from rofi = ~, and two contests' "A" landed on the same A.cpp,
+  which was then reused): now `~/cp/<site>/<contest>/<letter>.cpp` from the
+  group "Site - Contest" (M.root in cp/init.lua); Codeforces problemset URLs
+  → `<id><letter>.cpp`; a different URL on an existing name → `B-2.cpp`;
+  same URL → opened as is. Verified headless (root pointed at a scratch
+  folder): empty start, keys without a problem, CF/AtCoder/CSES/problemset
+  paths, re-send keeps code, collision → B-2, compile+run AC, Space p n with
+  template, off. Files: nvim/.config/nvim/lua/cp/{init,ui}.lua,
+  nvim/CHEATSHEET.md §9.
 
 - **2026-12-06** — CP mode template replaced with the user's own
   (`#define int long long`, `signed main()`, fast I/O); cursor starts on the

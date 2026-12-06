@@ -242,6 +242,28 @@ function M.render(P, status)
   if vim.wo[w.out].diff then api.nvim_win_call(w.out, function() vim.cmd("diffupdate") end) end
 end
 
+-- The panel before any C++ file is open (CP mode started from an empty Neovim)
+function M.render_empty(note)
+  if not M.is_open() then return end
+  local w = M.win
+  local text = "  no problem yet: click + in Competitive Companion, Space p n, or open a .cpp file"
+  local sb = scratch("tests", "cpstrip")
+  vim.bo[sb].modifiable = true
+  api.nvim_buf_set_lines(sb, 0, -1, false, { text })
+  vim.bo[sb].modifiable = false
+  api.nvim_buf_clear_namespace(sb, ns, 0, -1)
+  api.nvim_buf_set_extmark(sb, ns, 0, 0, { end_col = #text, hl_group = "CpTime" })
+  M.hits = {}
+  set_buf(w.inp, scratch("blank"))
+  set_buf(w.ans, scratch("blank"))
+  local ob = scratch("output")
+  vim.bo[ob].modifiable = true
+  api.nvim_buf_set_lines(ob, 0, -1, false, {})
+  vim.bo[ob].modifiable = false
+  vim.wo[w.inp].winbar, vim.wo[w.out].winbar, vim.wo[w.ans].winbar = " Input", " Output", " Expected"
+  vim.wo[w.msg].winbar = " Messages  " .. BUTTONS .. "%<%=" .. esc(note or "") .. " "
+end
+
 -- CP Editor's Diff Viewer: Neovim's diff mode on Output and Expected
 function M.toggle_diff()
   if not (M.is_open() and api.nvim_win_is_valid(M.win.out) and api.nvim_win_is_valid(M.win.ans)) then return false end

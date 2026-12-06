@@ -149,8 +149,9 @@ Bibliographies with `biblatex` need `biber` (`sudo pacman -S biber`); plain
 ## 9. Competitive programming (C++, "CP mode")
 
 A CP Editor-style setup inside Neovim. **`Space c p` turns it on and off**
-(or `:CP`). Open a `.cpp` file first, or press `Space c p` anywhere and type a
-file name (e.g. `A.cpp`). A new file starts from a template.
+(or `:CP`), with or without a file open. Without one the panel waits: click
+**+** in Competitive Companion (below), make a file with `Space p n`, or open a
+`.cpp`. A new file starts from your template.
 
 ```
 ┌──────────────────┬───────────────────────────────────────────────────────┐
@@ -167,6 +168,7 @@ file name (e.g. `A.cpp`). A new file starts from a template.
 | Keys (only while CP mode is on) | Does |
 |------|------|
 | `Space r` | **save, compile and run every test** (CP Editor: Compile and Run) |
+| `Space p n` | new C++ file (asks for a name; starts in the current problem's folder or `~/cp`) |
 | `Space p b` | compile only |
 | `Space p r` | run every test again without compiling |
 | `Space p t` | run only the test that's shown |
@@ -211,11 +213,21 @@ remembered per file.
 
 **Getting problems from the browser:** install the **Competitive Companion**
 extension in Zen (Firefox add-ons). On a problem page (Codeforces, AtCoder,
-CodeChef, CSES, ...) click its green **+** while CP mode is on: Neovim creates
-`B.cpp` (from "B. Two Sums") next to the current file, with the sample tests and
-the time limit, and opens it. A file that already exists keeps its code and
-tests. (Neovim listens on port 10045, CP Editor's, on this laptop only, and
-only while CP mode is on.)
+CodeChef, CSES, ...) click its green **+** while CP mode is on: Neovim creates the file with the
+sample tests and the time limit, and opens it. Files go into a folder per
+contest under `~/cp`:
+
+| Problem | File |
+|---------|------|
+| "B. Two Sums", Codeforces Round 1000 (Div. 2) | `~/cp/Codeforces/Codeforces_Round_1000_Div_2/B.cpp` |
+| "A - Welcome", AtCoder Beginner Contest 390 | `~/cp/AtCoder/AtCoder_Beginner_Contest_390/A.cpp` |
+| Codeforces problemset page (problem 4A) | `.../4A.cpp` |
+| "Weird Algorithm" (CSES, no letter) | `~/cp/CSES/CSES_Problem_Set/Weird_Algorithm.cpp` |
+
+Clicking **+** again on the same problem just opens it (your code and tests
+stay). A different problem that would get the same name becomes `B-2.cpp`.
+(Neovim listens on port 10045, CP Editor's, on this laptop only, and only
+while CP mode is on.)
 
 **Template:** `~/dotfiles/nvim/.config/nvim/templates/cp.cpp`; the cursor
 starts where `/*cursor*/` is.

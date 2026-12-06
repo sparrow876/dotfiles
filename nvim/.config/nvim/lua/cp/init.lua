@@ -1,10 +1,11 @@
 -- Competitive programming mode for C++, modelled on CP Editor (cpeditor.org).
--- Space c p turns it on/off. While it's on:
+-- Space c p turns it on/off, with or without a C++ file open. While it's on:
 --   * the panel on the right shows Messages, the test cases with their
 --     verdicts, and Input / Output / Expected of the selected test (cp/ui.lua)
 --   * Space r compiles and runs every test; Space p ... has the rest
 --   * new .cpp files start from templates/cp.cpp
---   * problems sent by Competitive Companion arrive (cp/companion.lua)
+--   * problems sent by Competitive Companion arrive (cp/companion.lua) and
+--     are saved under ~/cp/<site>/<contest>/ (M.root)
 -- Off = panel closed, keys and the listener gone; nothing else changes.
 -- Cheat sheet: nvim/CHEATSHEET.md, "Competitive programming".
 local api = vim.api
@@ -14,6 +15,8 @@ local tests = require("cp.tests")
 local companion = require("cp.companion")
 
 local M = { on = false }
+-- Problems from the browser go to M.root/<site>/<contest>/ (change it here)
+M.root = vim.fn.expand("~/cp")
 local P      -- the problem in the panel: { src, path, dir, base, exe, tests, sel, tl, checker, custom, name, url, tick }
 local srcwin -- the window with the code
 local group = api.nvim_create_augroup("rice-cp", { clear = true })
@@ -22,7 +25,7 @@ local running, batch = {}, 0 -- programs running now; batch number (bumped by ki
 local function log(level, head, text) ui.log(level, head, text) end
 
 local function render()
-  if not P then return end
+  if not P then return ui.render_empty("no C++ file yet") end
   local status = ("%s · TL %d ms · %s"):format(P.name or vim.fn.fnamemodify(P.path, ":t"), P.tl,
     P.checker == "trailing" and "ignore trailing spaces" or P.checker)
   ui.render(P, status)
@@ -380,20 +383,45 @@ end
 -- Problems from Competitive Companion
 ---------------------------------------------------------------------------
 
--- "A. Watermelon" (Codeforces) / "A - Welcome" (AtCoder) → A; else the name
-local function file_name(name)
-  name = tostring(name or "")
-  local id = name:match("^(%w+)%.%s") or name:match("^(%w+)%s+%-%s")
-  if id and #id <= 3 then return id end
-  local s = name:gsub("[^%w]+", "_"):gsub("^_+", ""):gsub("_+$", ""):sub(1, 40)
-  return s ~= "" and s or "problem"
+-- Text → a safe file/folder name: letters, digits, "-", the rest "_"
+local function clean(s, max)
+  return (tostring(s or ""):gsub("[^%w%-]+", "_"):gsub("^_+", ""):gsub("_+$", ""):sub(1, max or 60))
+end
+
+-- Where a problem goes (CP Editor's "default paths for problem URLs", as fixed rules):
+--   "B. Two Sums" from "Codeforces - Codeforces Round 1000 (Div. 2)"
+--      → ~/cp/Codeforces/Codeforces_Round_1000_Div_2/B.cpp
+--   "A - Welcome" from "AtCoder - AtCoder Beginner Contest 390"
+--      → ~/cp/AtCoder/AtCoder_Beginner_Contest_390/A.cpp
+--   no letter ("Weird Algorithm", CSES) → Weird_Algorithm.cpp
+--   Codeforces problemset page (codeforces.com/problemset/problem/4/A) → 4A.cpp
+local function problem_place(p)
+  local site, contest = tostring(p.group or ""):match("^(.-)%s+%-%s+(.+)$")
+  if not site then site = p.group end
+  local dir = M.root .. "/" .. (clean(site) ~= "" and clean(site) or "misc")
+  if contest and clean(contest) ~= "" then dir = dir .. "/" .. clean(contest) end
+  local name = tostring(p.name or "")
+  local base = name:match("^(%w+)%.%s") or name:match("^(%w+)%s+%-%s")
+  if not base or #base > 3 then base = clean(name, 40) end
+  if base == "" then base = "problem" end
+  local id, letter = tostring(p.url or ""):match("codeforces%.com/problemset/problem/(%d+)/(%w+)")
+  if id then base = id .. letter end
+  -- a different problem already has this name (another contest's "A"): A-2, A-3, ...
+  local path, stem, n = dir .. "/" .. base .. ".cpp", base, 1
+  while vim.uv.fs_stat(path) do
+    local old = tests.settings(path).url
+    if not old or old == p.url then break end
+    n = n + 1
+    base = ("%s-%d"):format(stem, n)
+    path = dir .. "/" .. base .. ".cpp"
+  end
+  return dir, base, path
 end
 
 local function on_problem(p)
   if type(p.tests) ~= "table" then return end
-  local dir = P and P.dir or vim.fn.getcwd()
-  local base = file_name(p.name)
-  local path = dir .. "/" .. base .. ".cpp"
+  local dir, base, path = problem_place(p)
+  vim.fn.mkdir(dir, "p")
   if not vim.uv.fs_stat(path) then
     local f = io.open(path, "w")
     if not f then return log("error", "Competitive Companion", "Can't create " .. path) end
@@ -412,10 +440,25 @@ local function on_problem(p)
     vim.cmd.edit(vim.fn.fnameescape(path)) -- BufEnter shows it in the panel
     bind(api.nvim_get_current_buf(), true)
   end
-  log("info", "Competitive Companion", ("%s: %d test cases, time limit %s ms → %s.cpp%s"):format(
-    tostring(p.name), #p.tests, tostring(s.tl or judge.default_tl), base,
+  log("info", "Competitive Companion", ("%s: %d test cases, time limit %s ms → %s%s"):format(
+    tostring(p.name), #p.tests, tostring(s.tl or judge.default_tl), vim.fn.fnamemodify(path, ":~"),
     had and " (it already had test files: kept them)" or ""))
   if p.interactive then log("warn", "Competitive Companion", "Interactive problem: test it with Space p e (run in a terminal)") end
+end
+
+-- CP Editor's "New File": asks for a name (folder of the current problem, or
+-- ~/cp), opens it in the code window; an empty file gets the template.
+function M.new_file()
+  local start = vim.fn.fnamemodify((P and P.dir or M.root), ":~") .. "/"
+  vim.ui.input({ prompt = "New C++ file: ", default = start, completion = "file" }, function(name)
+    if not name or name == "" or name:match("/$") then return end
+    name = vim.fn.fnamemodify(vim.fn.expand(name), ":p")
+    if not SOURCE[vim.fn.fnamemodify(name, ":e")] then name = name .. ".cpp" end
+    vim.fn.mkdir(vim.fs.dirname(name), "p")
+    local win = code_window()
+    if win then api.nvim_set_current_win(win) end
+    vim.cmd.edit(vim.fn.fnameescape(name)) -- BufEnter shows it in the panel
+  end)
 end
 
 ---------------------------------------------------------------------------
@@ -423,6 +466,7 @@ end
 ---------------------------------------------------------------------------
 
 local KEYS = {
+  { "<leader>pn", M.new_file, "New C++ file" },
   { "<leader>r", M.compile_run, "CP: compile and run all tests" },
   { "<leader>pb", function() M.compile() end, "Compile only" },
   { "<leader>pr", M.run, "Run all tests (no compile)" },
@@ -444,17 +488,6 @@ local saved = {} -- mappings CP mode replaced (]t / [t: tag jumps), put back whe
 function M.enable()
   if M.on then return end
   local buf = api.nvim_get_current_buf()
-  if not is_source(buf) then
-    return vim.ui.input({ prompt = "C++ file for CP mode: ", default = "A.cpp", completion = "file" }, function(name)
-      if not name or name == "" then return end
-      vim.cmd.edit(vim.fn.fnameescape(name))
-      if is_source(api.nvim_get_current_buf()) then
-        M.enable()
-      else
-        vim.notify("CP mode works with C++ files (.cpp, .cc, .cxx)", vim.log.levels.WARN)
-      end
-    end)
-  end
   M.on = true
   srcwin = api.nvim_get_current_win()
   ui.highlights()
@@ -500,9 +533,14 @@ function M.enable()
   au("ColorScheme", ui.highlights)
   au("VimLeavePre", function() if P then tests.write_all(P) end end)
 
-  bind(buf, true)
+  -- the C++ file you're in, or an empty panel that waits for one
+  if is_source(buf) then bind(buf, true) else render() end
   companion.start(on_problem, log)
   log("info", "CP mode", "Space r = compile and run · Space p = everything else · Space c p = off")
+  if not P then
+    log("info", "CP mode", ("No C++ file yet: click + in Competitive Companion on a problem page (saved under %s), "
+      .. "Space p n for a new file, or open one"):format(vim.fn.fnamemodify(M.root, ":~")))
+  end
 end
 
 function M.off()
@@ -530,7 +568,7 @@ end
 ---------------------------------------------------------------------------
 
 local COMMANDS = {
-  toggle = M.toggle, on = M.enable, off = M.off,
+  toggle = M.toggle, on = M.enable, off = M.off, new = M.new_file,
   run = M.compile_run, compile = function() M.compile() end, runonly = M.run, test = M.run_this, kill = M.kill,
   add = M.add, delete = M.delete, diff = M.diff, expected = M.output_to_expected, term = M.terminal,
   next = M.next, prev = M.prev, clear = M.clear,
