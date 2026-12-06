@@ -3,6 +3,28 @@
 -- check boxes, bullets, LaTeX formulas as real images) in every mode, and
 -- only the line the cursor is on shows its raw text for editing.
 --   Space m   drawn / raw, for all Markdown files (also the Space ? sheet)
+
+-- Space m: render-markdown on/off, and the formula/picture images with it.
+-- snacks has no switch for that, but it re-scans a buffer on every redraw and
+-- removes images it no longer finds, so while raw its scan finds nothing
+-- (snacks.image.doc.find, internal: re-check after updating snacks).
+local function drawn() return require("render-markdown").get() end
+local function toggle_drawn()
+  require("render-markdown").set(not drawn())
+  local doc = require("snacks.image.doc")
+  if not doc._rice_find then
+    doc._rice_find = doc.find
+    doc.find = function(buf, cb, opts)
+      if not drawn() then return cb({}) end
+      return doc._rice_find(buf, cb, opts)
+    end
+  end
+  -- redraw the images now (snacks re-scans on BufWinEnter)
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    pcall(vim.api.nvim_exec_autocmds, "BufWinEnter", { group = "snacks.image.inline." .. buf, buffer = buf })
+  end
+end
+
 return {
   -- The drawing: render-markdown.nvim. Pure Lua via Treesitter (markdown +
   -- markdown_inline parsers); no external programs, no network. Colours come
@@ -13,7 +35,7 @@ return {
     ft = { "markdown" },
     dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-tree/nvim-web-devicons" },
     keys = {
-      { "<leader>m", "<cmd>RenderMarkdown toggle<cr>", desc = "Markdown: drawn / raw" },
+      { "<leader>m", toggle_drawn, desc = "Markdown: drawn / raw" },
     },
     opts = {
       -- drawn in Normal, Insert, Visual, ... (default: Normal/command only);

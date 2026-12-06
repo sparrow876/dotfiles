@@ -368,6 +368,11 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   kitty reports "terminal does not support the kitty graphics protocol"
   (expected headless); `mmdc` (Mermaid) and the web-language parsers are
   missing on purpose. snacks can run curl/wget for `![](https://...)` images.
+  Space m (toggle_drawn in markdown.lua) = render-markdown set(not get()) +
+  a wrapper around snacks.image.doc.find that returns no matches while raw,
+  then fires snacks' own BufWinEnter autocmd (group snacks.image.inline.<buf>)
+  so it re-scans and closes the images (it deletes placements it no longer
+  finds). Internal API: re-check after a snacks update.
 - **CP mode** (`lua/cp/`, Space c p; user guide: nvim/CHEATSHEET.md §9) is
   own code modelled on CP Editor (rules read from its source at commit
   2a89e75: settings.json defaults, Checker.cpp, mainwindow.cpp onRunFinished;
@@ -749,6 +754,14 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-06** — Markdown: formulas render (user confirmed in kitty), but
+  Space m (raw) left the formula images on screen: it only toggled
+  render-markdown; snacks has no on/off. Fix: Space m also makes snacks'
+  image scan find nothing while raw and triggers its re-scan (§4.2b).
+  Verified headless: drawn → snacks finds 2 math images, raw → 0 and 0
+  render marks, drawn again → 2 / 10. Files: nvim/.config/nvim/lua/plugins/
+  markdown.lua, nvim/CHEATSHEET.md §5, MAINTENANCE §4.2b.
 
 - **2026-12-06** — Neovim: C++ Treesitter parser (user OK'd; indentation
   checked: `gg=G` on the CP template changes 0 lines, a typed `if {}` block

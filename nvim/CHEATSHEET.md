@@ -74,7 +74,7 @@ The current mode is shown at the bottom left of the status line.
 | `Ctrl + h/j/k/l` | move between splits |
 | `Ctrl + arrows` | resize the split |
 | `Ctrl + \` | floating terminal (press again to hide it, it keeps running) |
-| `Space m` | Markdown files: drawn (headings, tables, code boxes, check boxes) or raw text |
+| `Space m` | Markdown files: drawn (headings, tables, code boxes, formulas, pictures) or all raw text |
 
 **Markdown** (`.md`) files open drawn, like Obsidian's live preview: headings
 get coloured bars, tables real borders, code blocks boxes, and **LaTeX formulas**
