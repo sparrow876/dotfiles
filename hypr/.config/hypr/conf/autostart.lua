@@ -40,4 +40,8 @@ hl.on("hyprland.start", function()
     -- BlueZ pairs WITHOUT saving the key, so devices fail to reconnect later.
     -- Also answers PIN / "confirm this code" requests (as notifications).
     hl.exec_cmd("systemctl --user start blueman-applet.service")
+
+    -- Bluetooth headphones' buttons and wear sensor (take them off = pause)
+    -- control the music: scripts/headphone-media.py
+    hl.exec_cmd("systemctl --user start headphone-media.service")
 end)

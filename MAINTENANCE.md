@@ -97,9 +97,9 @@ AUR helper: **yay** (not paru).
 | `quickshell/…/notifications/` | popups + center |
 | `quickshell/…/components/` | StyledText, Icon, Glyphs (all glyphs), Tooltip, Toggle, Slider, IconButton, TextButton, Card, Spinner, Separator, LevelBar, Graph, RingGauge, WheelSteps (scroll → whole steps) |
 | `quickshell/…/{osd,panel,powermenu,wallpaper,idle,cheatsheet,overview}/` | one overlay each |
-| `scripts/` | shell helpers (update, wifi-enterprise, screenshot, ocr, colorpick, clipboard, emoji, lock, logout, idle-dim, idle-suspend, lid, wallpaper, record, notify-file, qt-config, qimgv-theme, view-all-images, calc, find-file, layout-mode, lockdir + lockdir-gui, latex-ocr/, ccmonitor/, keybinds-to-md.sh + keybinds.jq, theme-colors.sh) |
+| `scripts/` | shell helpers (update, wifi-enterprise, screenshot, ocr, colorpick, clipboard, emoji, lock, logout, idle-dim, idle-suspend, lid, wallpaper, record, notify-file, qt-config, qimgv-theme, view-all-images, calc, find-file, layout-mode, lockdir + lockdir-gui, latex-ocr/, ccmonitor/, keybinds-to-md.sh + keybinds.jq, theme-colors.sh, headphone-media.py) |
 | `system/` | ROOT-STEPS.md, root-steps scripts, units (platform profile, paccache), etc (reflector.conf, logind.conf.d/10-lid.conf) |
-| `systemd/` | `environment.d/10-rice.conf` (env before Hyprland starts), `systemd/user/rclone-gdrive.service`, drop-ins `mpd.service.d/runtime-dir.conf` and `mpdris2-rs.service.d/override.conf` |
+| `systemd/` | `environment.d/10-rice.conf` (env before Hyprland starts), `systemd/user/rclone-gdrive.service`, `systemd/user/headphone-media.service` (started from autostart.lua, §4.4), drop-ins `mpd.service.d/runtime-dir.conf` and `mpdris2-rs.service.d/override.conf` |
 | `applications/` | `.desktop` files: Outlook web app, nvim in kitty, rmpc |
 | `xdg/` | `hyprland-mimeapps.list` (default apps) |
 | `qt/` | qt5ct/qt6ct colour files (Blue Ice) |
@@ -475,6 +475,27 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   need `systemctl --user restart pipewire-pulse` (drops Pulse clients for a
   moment: Zen, cava); `pw-config -n pipewire-pulse.conf merge pulse.cmd`
   shows the merged config without restarting.
+- **Headphone buttons / wear sensor** (scripts/headphone-media.py,
+  headphone-media.service, started by autostart.lua — not enabled):
+  Bluetooth headphones only send "pause" on removal (Sennheiser Smart Pause)
+  if the laptop has registered a media player with BlueZ (org.bluez.Media1
+  RegisterPlayer) that reports "playing"; they read that status when they
+  connect (a player registered later only counts after a reconnect). Without
+  a registered player, taps arrive as uinput keys (the "ACCENTUM Plus
+  (AVRCP)" input device → Hyprland XF86AudioPlay/Pause binds); with one,
+  BlueZ sends Play/Pause/Next/Previous to that player instead. The helper
+  registers ONE player on the system bus (no session MPRIS player, so the
+  bar/playerctl don't change): status = any MPRIS player playing; Pause/Stop
+  pauses every playing player and remembers them, Play resumes those; an
+  "active" BlueZ MediaTransport1 being removed (headphones gone mid-stream)
+  pauses too. Not used: BlueZ's `mpris-proxy` — it can't register MPD
+  (mpdris2-rs sends mpris:length as uint64 → bluetoothd "parse_int64_metadata()
+  expected DBUS_TYPE_INT64 got DBUS_TYPE_UINT64"; trackNumber is a string)
+  and it adds the headphones as an MPRIS player that always says Playing
+  with no title (the bar switched to it whenever MPD paused). A user process
+  can't make method calls on the system bus (default policy), so test the
+  logic with `headphone-media.py --session-test` (object on the session bus).
+  Log: `journalctl --user -u headphone-media`.
 
 ### 4.5 Recording / capture
 
@@ -606,6 +627,10 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 ## 6. Known limitations / open items
 
+- **mpdris2-rs 1.1.2 metadata types** (2026-12-06): `mpris:length` is uint64
+  (spec: int64) and `xesam:trackNumber` a string (spec: int32), so BlueZ
+  refuses it as a media player. Worked around by scripts/headphone-media.py
+  (§4.4), which converts the types; not reported upstream yet.
 - **mpdris2-rs 1.1.2 breaks on MPD `single: oneshot`** (2026-11-23): drops its
   MPD connection on every event while single=oneshot, so the bar stops
   updating. Avoided by rmpc `v` = ToggleSingleOnOff; any other client setting
@@ -708,6 +733,32 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-06** — Music didn't pause when taking the Bluetooth headphones
+  (ACCENTUM Plus, Smart Pause) off. Watched it live (dbus-monitor on MPRIS
+  calls, temporary Hyprland binds logging Stop/Rewind/Forward, polling BT +
+  sinks + MPD): nothing at all reached the laptop on removal. Cause: the
+  headphones only send pause when they know the source is playing, which a
+  source reports by registering a media player with BlueZ; nothing on this
+  laptop did. BlueZ's mpris-proxy (bluez-utils, installed, never enabled)
+  can't register MPD: mpdris2-rs's metadata has the wrong types (bluetoothd:
+  expected INT64 got UINT64). A spec-correct test player via mpris-proxy
+  proved it (after a headphone reconnect: taps sent Pause/Play, removal
+  paused), but mpris-proxy also exposed the headphones as an MPRIS player
+  stuck on "Playing" without a title, so the bar lost the song title on
+  pause. Fix: own helper scripts/headphone-media.py registering one player
+  with BlueZ directly (types converted, all MPRIS players mirrored, pause
+  remembers and resumes the players it paused, pause if audio was streaming
+  to headphones that disconnect), as headphone-media.service started from
+  autostart.lua. The 2026-11-23 "off/on → PlayPause" entry was the headphones
+  being switched off/on (they send pause on power-off), not Smart Pause.
+  Verified with the user: switch off → paused (the headphones' own Pause),
+  on + tap → resumed, removal → paused, put on → resumed, bar keeps the
+  title while paused. Disconnect-while-streaming path not yet hit in a real
+  drop. Test pieces removed (test player, mpris-proxy, monitor, temporary
+  binds via `hyprctl reload`). Files: scripts/headphone-media.py,
+  systemd/.config/systemd/user/headphone-media.service,
+  hypr/.config/hypr/conf/autostart.lua, MAINTENANCE §2.2, §4.4, §6, README.
 
 - **2026-12-06** — CP mode starts without a file (user: having to make a
   temp file first was confusing when problems come from the browser). Space

@@ -112,7 +112,10 @@ config lives in this repo and is linked into place with GNU Stow.
   **Copy as Path**, **View All Images** and **Lock with Password… / Unlock…**.
   Images open in **qimgv**.
 - **Music**: rmpc (terminal player with album art and a visualiser) on MPD,
-  shown in the bar and on the media keys.
+  shown in the bar and on the media keys. Bluetooth headphones work like with
+  a phone: taking them off pauses (wear sensor), their buttons play/pause/skip,
+  and music pauses instead of switching to the laptop speakers if they drop
+  out mid-song.
 - Zen, Outlook web app, Teams, Vesktop, Claude desktop, LocalSend; Steam +
   MangoHud + GameMode (GE-Proton where a game needs it).
 - **Blender**: draws on the RTX 3050 by itself (Vulkan), and Cycles renders on

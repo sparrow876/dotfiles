@@ -1,0 +1,10 @@
+# Bluetooth headphones' buttons and wear sensor (Smart Pause) control the
+# music: scripts/headphone-media.py. Started by Hyprland
+# (hypr/conf/autostart.lua), not enabled. Log: journalctl --user -u headphone-media
+[Unit]
+Description=Headphone media controls (Bluetooth headphones <-> MPRIS players)
+
+[Service]
+ExecStart=%h/dotfiles/scripts/headphone-media.py
+Restart=on-failure
+RestartSec=3
