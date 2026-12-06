@@ -708,6 +708,11 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-06** — CP mode template replaced with the user's own
+  (`#define int long long`, `signed main()`, fast I/O); cursor starts on the
+  empty line inside main. Verified headless: new file gets it, compiles,
+  runs. Files: nvim/.config/nvim/templates/cp.cpp.
+
 - **2026-12-06** — `Space ?` in Neovim opens nvim/CHEATSHEET.md in a
   read-only floating window (user request; q / Esc close, reread on every
   open). Path found through the ~/.config/nvim link (two folders up from the
