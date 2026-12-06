@@ -81,16 +81,23 @@ return {
             -- sharp filter + a light sharpen (crisper than drawing small), pad
             -- to whole cells (centred), and tag it with the screen resolution
             -- so snacks sizes it 1:1.
+            -- The tag is 3% higher than the real resolution: snacks' size
+            -- maths (px ÷ dpi × 96 × scale, rounded up to cells) gave a formula
+            -- exactly one 23 px row tall 23.000000000000004 px = two rows
+            -- (floating point), and its one-row rule for formulas in a
+            -- sentence then squeezed it to 0.7×. The margin keeps its cell
+            -- count right (also if it reads a cell as a fraction of a pixel
+            -- smaller); kitty still gets whole cells, shown 1:1.
             math = function()
               local t = Snacks.image.terminal.size()
               local dpi = math.floor(96 * t.scale + 0.5)
-              local cw, ch = t.cell_width, t.cell_height
+              local cw, ch = math.floor(t.cell_width + 0.5), math.floor(t.cell_height + 0.5)
               return {
                 "-density", 4 * dpi, "{src}[{page}]", "-trim",
                 "-filter", "Lanczos", "-resize", "25%", "-unsharp", "0x0.6+1.0+0",
                 "-background", "none", "-gravity", "center",
-                "-extent", ("%%[fx:ceil(w/%s)*%s]x%%[fx:ceil(h/%s)*%s]"):format(cw, cw, ch, ch),
-                "-units", "PixelsPerInch", "-density", dpi,
+                "-extent", ("%%[fx:ceil(w/%d)*%d]x%%[fx:ceil(h/%d)*%d]"):format(cw, cw, ch, ch),
+                "-units", "PixelsPerInch", "-density", dpi * 1.03,
               }
             end,
           },

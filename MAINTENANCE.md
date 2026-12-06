@@ -361,7 +361,8 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   cursor line raw) + snacks.nvim with ONLY `image` enabled for formulas
   (pdflatex + magick → PNG in ~/.cache/nvim/snacks/image, shown with kitty
   Unicode placeholders; made at 4× and shrunk (Lanczos + unsharp), padded to
-  whole cells, tagged 96 dpi × snacks' cell scale, in \small, so kitty
+  whole cells, tagged 96 dpi × snacks' cell scale × 1.03 (float-rounding
+  margin), in \small, so kitty
   shows them 1:1 — kitty's own scaling looks jagged (down) or blurred (up);
   snacks caches PNGs by formula, so clear the cache after changing this; needs the `latex` parser, used only for Markdown's
   injected math). snacks attaches to every language that has an images.scm
@@ -757,6 +758,16 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-06** — After that, x²+y²=z² (in a sentence) was too small (user
+  screenshot: shown at 0.7× of its 100×23 image). Cause: snacks computes
+  23 ÷ 120 dpi × 96 × 1.25 = 23.000000000000004 px → ceil → 2 rows, and its
+  rule for formulas in a sentence (≤2 rows → 1 row, width ceil(w/h)+2) gave
+  a 7-cell box: 70/100 = 0.7. Fix: density tag = screen dpi × 1.03 (pixels
+  unchanged, whole cells), cell size rounded to whole pixels for the padding.
+  Simulated snacks + kitty for reported cell heights 22.4–23.3: 1-row inline
+  and 2/3-row display formulas all 1.0; 2-row inline (fractions) stay 0.5
+  (snacks' rule). Cleared the image cache. Files: lua/plugins/markdown.lua.
 
 - **2026-12-06** — Markdown formulas then looked blurred (user screenshot).
   Measured on the screenshot: the inline formula image (98×20) was shown
