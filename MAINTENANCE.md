@@ -360,7 +360,8 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   `render_modes = true` (drawn in every mode; its anti_conceal keeps only the
   cursor line raw) + snacks.nvim with ONLY `image` enabled for formulas
   (pdflatex + magick → PNG in ~/.cache/nvim/snacks/image, shown with kitty
-  Unicode placeholders; needs the `latex` parser, used only for Markdown's
+  Unicode placeholders; made at 96 dpi × snacks' cell scale in \small so kitty
+  shows them ~1:1 — its scaling of bigger images looks jagged; needs the `latex` parser, used only for Markdown's
   injected math). snacks attaches to every language that has an images.scm
   query, latex included; .tex buffers are skipped by setting
   `vim.b.snacks_image_attached = true` on FileType tex (snacks' own guard,
@@ -754,6 +755,18 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-06** — Markdown formulas looked slightly jagged (user). Cause:
+  snacks makes math PNGs at 192 dpi in \Large (x²+y²=z²: 231×51 px) and
+  forces formulas inside a sentence into one text row (23 px with kitty 13 pt),
+  so kitty shrank them to 0.45× with its fast GPU filtering (aliasing).
+  Fix (lua/plugins/markdown.lua): density = 96 × snacks' terminal scale
+  (computed per conversion, ≈ the screen's own resolution) and font_size
+  "small" (≈1.1× the text): the same formula is 108×24 px, shown at 0.96×.
+  Simulated kitty's scaling (bilinear interpolative resize) for both and
+  compared zoomed: the old strokes are uneven, the new keep their shape.
+  Cleared ~/.cache/nvim/snacks/image (new font size = new cache names anyway).
+  Files: nvim/.config/nvim/lua/plugins/markdown.lua.
 
 - **2026-12-06** — Markdown: formulas render (user confirmed in kitty), but
   Space m (raw) left the formula images on screen: it only toggled

@@ -63,7 +63,25 @@ return {
       image = {
         enabled = true,
         doc = { inline = true, float = false }, -- in the text, never as pop-ups
-        math = { enabled = true },
+        math = {
+          enabled = true,
+          -- \small (11 pt) at the screen's resolution ≈ 1.1× the 13 pt kitty
+          -- text, so a formula in a sentence fits one text row unscaled
+          -- (snacks' default "Large" was ~2 rows, squeezed into one)
+          latex = { font_size = "small" },
+        },
+        convert = {
+          magick = {
+            -- Make formula images at the screen's own resolution (snacks'
+            -- 96 dpi × its cell-size scale), so kitty shows them ~1:1. The
+            -- default 192 dpi got shrunk by kitty to less than half, and its
+            -- fast scaling made the edges look slightly jagged.
+            math = function()
+              local dpi = math.floor(96 * Snacks.image.terminal.size().scale + 0.5)
+              return { "-density", dpi, "{src}[{page}]", "-trim" }
+            end,
+          },
+        },
       },
     },
     init = function()
