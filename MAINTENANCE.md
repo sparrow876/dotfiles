@@ -738,6 +738,17 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-06** — Markdown drawn in Neovim (user request): render-markdown.nvim
+  pinned to v8.14.0 (640a3ec; v8.15.0 was 4 days old), lazy on ft markdown,
+  `Space m` = `:RenderMarkdown toggle`, latex off (would need the latex parser
+  + pylatexenc; its converter is the plugin's only external command). Colours
+  from nord.nvim's built-in render-markdown theme. Added the `html` parser
+  (optional for it; hides HTML comments) to treesitter.lua and compiled it.
+  Verified headless: CHEATSHEET.md gets 267 render marks, toggle off/on,
+  Space ? float renders, `:checkhealth render-markdown` 0 warnings, startup
+  without messages. Files: nvim/.config/nvim/lua/plugins/{markdown,
+  treesitter}.lua, lazy-lock.json, nvim/CHEATSHEET.md §5, README.md.
+
 - **2026-12-06** — CP mode: Codeforces files are always `<contest><letter>.cpp`
   (user: the problemset gave 2285C.cpp, the contest page C.cpp). problem_key()
   maps contest/problemset/gym URLs of one problem to the same key; a problem

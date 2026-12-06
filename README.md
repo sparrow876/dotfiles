@@ -100,7 +100,8 @@ config lives in this repo and is linked into place with GNU Stow.
   save); brackets and `$…$` (in LaTeX) close themselves without getting in the
   way.
 - LaTeX with live preview in zathura (SyncTeX both ways), Rust with
-  rust-analyzer and clippy, C/C++ with clangd.
+  rust-analyzer and clippy, C/C++ with clangd. Markdown files are drawn in
+  place (headings, tables, code boxes; **Space m** switches to raw text).
 - **Competitive programming (C++)**: **Space c p** opens a CP Editor-style
   panel next to the code: Messages, test cases with AC / WA / TLE / RE
   verdicts, Input / Output / Expected. **Space r** compiles and runs every
@@ -351,7 +352,7 @@ screen, GPL-3.0; cloned by `install.sh`, not included here) ·
 starship, fastfetch, eza, bat, ripgrep, fd, fzf, zoxide, lazygit ·
 [Neovim](https://neovim.io) with lazy.nvim, nord.nvim, Telescope,
 nvim-treesitter, mason, blink.cmp, conform.nvim, nvim-autopairs, neo-tree,
-lualine, bufferline, which-key, gitsigns, toggleterm, vimtex; CP mode follows
+lualine, bufferline, which-key, gitsigns, toggleterm, vimtex, render-markdown.nvim; CP mode follows
 [CP Editor](https://cpeditor.org)'s layout and judging rules (own code, no CP
 Editor files) and receives problems from
 [Competitive Companion](https://github.com/jmerle/competitive-companion) · zathura ·

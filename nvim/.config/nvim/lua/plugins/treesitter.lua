@@ -2,7 +2,7 @@
 -- Parsers are compiled once (needs tree-sitter-cli + a C compiler).
 -- LaTeX is left to vimtex's own highlighting, as vimtex recommends.
 local parsers = { "lua", "vim", "vimdoc", "query", "bash", "python", "c", "rust",
-                  "markdown", "markdown_inline", "json", "toml", "yaml", "bibtex", "diff", "gitcommit" }
+                  "markdown", "markdown_inline", "html", "json", "toml", "yaml", "bibtex", "diff", "gitcommit" }
 return {
   "nvim-treesitter/nvim-treesitter",
   branch = "main",

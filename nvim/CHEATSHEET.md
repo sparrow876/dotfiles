@@ -74,6 +74,11 @@ The current mode is shown at the bottom left of the status line.
 | `Ctrl + h/j/k/l` | move between splits |
 | `Ctrl + arrows` | resize the split |
 | `Ctrl + \` | floating terminal (press again to hide it, it keeps running) |
+| `Space m` | Markdown files: drawn (headings, tables, code boxes, check boxes) or raw text |
+
+**Markdown** (`.md`) files open drawn: headings get coloured bars, tables real
+borders, code blocks boxes. The line with the cursor, and Insert mode, show the
+raw text so you can edit it normally. This cheat sheet (`Space ?`) is drawn too.
 
 In the Telescope finder: type to filter, `Ctrl + j/k` or arrows to move,
 Enter to open, `Esc` to close.
