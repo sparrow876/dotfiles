@@ -813,6 +813,13 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-06** — QDiskInfo added (user request): AUR-only (`qdiskinfo`, the
+  source build; -bin and -git exist too). PKGBUILD [88e8c11] read: upstream
+  0.4 tarball, sha256 verified against the download, cmake build, no .install.
+  Source checked: SMART via `pkexec smartctl --all --json` (polkit prompt),
+  no network code. Depends on smartmontools (official, not installed before).
+  User installs: `yay -S qdiskinfo`. Files: packages/aur.txt.
+
 - **2026-12-06** — Post-update check (user: "i updated"), 187 packages at
   22:18–22:20, rebooted 22:21: linux 7.3.7, nvidia-open 620.85.02, Qt 6.12.1,
   PipeWire 1.6.12, MPD 0.25.1, Neovim 0.12.7 + LuaJIT, Hyprland 0.57.2-2
