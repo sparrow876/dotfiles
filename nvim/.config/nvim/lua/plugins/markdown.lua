@@ -77,10 +77,11 @@ return {
             -- GPU filtering, which looked jagged when shrinking (snacks'
             -- default 192 dpi) and blurred when enlarging (an image a few
             -- pixels short of a whole cell). So: draw at 4× the screen's
-            -- resolution (snacks' 96 dpi × its cell-size scale), shrink with a
-            -- sharp filter + a light sharpen (crisper than drawing small), pad
-            -- to whole cells (centred), and tag it with the screen resolution
-            -- so snacks sizes it 1:1.
+            -- resolution (snacks' 96 dpi × its cell-size scale), shrink by
+            -- averaging each 4×4 block (-scale: exact for 25%, and unlike
+            -- Lanczos or -unsharp it can't ring, which showed as a light halo
+            -- around the strokes), pad to whole cells (centred), and tag it
+            -- with the screen resolution so snacks sizes it 1:1.
             -- The tag is 3% higher than the real resolution: snacks' size
             -- maths (px ÷ dpi × 96 × scale, rounded up to cells) gave a formula
             -- exactly one 23 px row tall 23.000000000000004 px = two rows
@@ -94,7 +95,7 @@ return {
               local cw, ch = math.floor(t.cell_width + 0.5), math.floor(t.cell_height + 0.5)
               return {
                 "-density", 4 * dpi, "{src}[{page}]", "-trim",
-                "-filter", "Lanczos", "-resize", "25%", "-unsharp", "0x0.6+1.0+0",
+                "-scale", "25%",
                 "-background", "none", "-gravity", "center",
                 "-extent", ("%%[fx:ceil(w/%d)*%d]x%%[fx:ceil(h/%d)*%d]"):format(cw, cw, ch, ch),
                 "-units", "PixelsPerInch", "-density", dpi * 1.03,
