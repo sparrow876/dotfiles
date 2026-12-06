@@ -389,28 +389,54 @@ local function clean(s, max)
 end
 
 -- Where a problem goes (CP Editor's "default paths for problem URLs", as fixed rules):
---   "B. Two Sums" from "Codeforces - Codeforces Round 1000 (Div. 2)"
---      → ~/cp/Codeforces/Codeforces_Round_1000_Div_2/B.cpp
+--   "B. Two Sums" (codeforces.com/contest/2063/problem/B) from
+--   "Codeforces - Codeforces Round 1000 (Div. 2)"
+--      → ~/cp/Codeforces/Codeforces_Round_1000_Div_2/2063B.cpp
 --   "A - Welcome" from "AtCoder - AtCoder Beginner Contest 390"
 --      → ~/cp/AtCoder/AtCoder_Beginner_Contest_390/A.cpp
 --   no letter ("Weird Algorithm", CSES) → Weird_Algorithm.cpp
---   Codeforces problemset page (codeforces.com/problemset/problem/4/A) → 4A.cpp
+--   Codeforces: contest number + letter, whichever page it came from
+--      (codeforces.com/contest/2285/problem/C or /problemset/problem/2285/C) → 2285C.cpp
+
+-- Which problem a URL is: the two Codeforces pages of one problem match
+local function problem_key(url)
+  url = tostring(url or "")
+  for _, pat in ipairs({ "codeforces%.com/contest/(%d+)/problem/(%w+)",
+                         "codeforces%.com/problemset/problem/(%d+)/(%w+)",
+                         "codeforces%.com/gym/(%d+)/problem/(%w+)" }) do
+    local id, letter = url:match(pat)
+    if id then return "codeforces:" .. id .. letter:upper() end
+  end
+  return (url:gsub("[?#].*$", ""):gsub("/+$", ""))
+end
+
 local function problem_place(p)
   local site, contest = tostring(p.group or ""):match("^(.-)%s+%-%s+(.+)$")
   if not site then site = p.group end
   local dir = M.root .. "/" .. (clean(site) ~= "" and clean(site) or "misc")
   if contest and clean(contest) ~= "" then dir = dir .. "/" .. clean(contest) end
+  local key = problem_key(p.url)
+  -- this problem already has a file here (also one named the old way, "B.cpp")
+  if key ~= "" then
+    for file, s in pairs(tests.all_settings()) do
+      if vim.fs.dirname(file) == dir and s.url and problem_key(s.url) == key and vim.uv.fs_stat(file) then
+        return dir, vim.fn.fnamemodify(file, ":t:r"), file
+      end
+    end
+  end
   local name = tostring(p.name or "")
   local base = name:match("^(%w+)%.%s") or name:match("^(%w+)%s+%-%s")
   if not base or #base > 3 then base = clean(name, 40) end
   if base == "" then base = "problem" end
-  local id, letter = tostring(p.url or ""):match("codeforces%.com/problemset/problem/(%d+)/(%w+)")
-  if id then base = id .. letter end
-  -- a different problem already has this name (another contest's "A"): A-2, A-3, ...
+  -- Codeforces: always contest number + letter (2285C), from the contest
+  -- page, the problemset or the gym alike
+  local cf = key:match("^codeforces:(.+)$")
+  if cf then base = cf end
+  -- a different problem already has this name: B-2, B-3, ...
   local path, stem, n = dir .. "/" .. base .. ".cpp", base, 1
   while vim.uv.fs_stat(path) do
     local old = tests.settings(path).url
-    if not old or old == p.url then break end
+    if not old or problem_key(old) == key then break end
     n = n + 1
     base = ("%s-%d"):format(stem, n)
     path = dir .. "/" .. base .. ".cpp"

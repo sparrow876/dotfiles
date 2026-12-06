@@ -377,8 +377,12 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 - Test CP mode headless with its own state/cache so nothing real changes:
   `XDG_STATE_HOME=… XDG_CACHE_HOME=… nvim --headless -c "luafile t.lua"` in a
   scratch folder; compile/run results are in the `cp://messages` buffer
-  (`require("cp.ui").buf.messages`), wait with `vim.wait`. A POST to
-  127.0.0.1:10045 with curl simulates Competitive Companion.
+  (`require("cp.ui").buf.messages`), wait with `vim.wait`. Simulate
+  Competitive Companion with a curl POST, **but on a private port**
+  (`require("cp.companion").port = 10099` before enable, and set
+  `require("cp").root` to a scratch dir): the user's own Neovim listens on
+  10045 whenever its CP mode is on, and a test POST there creates real files
+  in ~/cp and opens them in their editor (happened 2026-12-06).
 - clangd: system binary (clang package), `vim.lsp.enable("clangd")` in
   lsp.lua; fallbackFlags `-std=gnu++20` for files without
   compile_commands.json, removed again for `*.c` by clangd/.config/clangd/
@@ -733,6 +737,22 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-06** — CP mode: Codeforces files are always `<contest><letter>.cpp`
+  (user: the problemset gave 2285C.cpp, the contest page C.cpp). problem_key()
+  maps contest/problemset/gym URLs of one problem to the same key; a problem
+  that already has a file in its contest folder (also an old-style `B.cpp`)
+  is opened instead of creating a second one; the B-2 collision check uses
+  the key too. AtCoder/CSES names unchanged. Incident while testing: my
+  headless test POSTed 6 fake problems to port 10045 while the user's own
+  Neovim had CP mode on, so their Neovim created them in the real ~/cp and
+  opened them. Removed exactly those (all untouched templates with test
+  input "1", created 20:59:41–52; the user's B.cpp/B_1.* from 20:56–20:57 and
+  2285C.cpp untouched) and their 6 settings entries; tests now use port
+  10099 (§4.2b). Verified on 10099: contest page → 2285C, problemset → same
+  file, no duplicate, old B.cpp reused with code kept, gym → 105000A,
+  AtCoder/CSES unchanged, ~/cp untouched. Files: nvim/.config/nvim/lua/cp/
+  {init,tests}.lua, nvim/CHEATSHEET.md §9, MAINTENANCE §4.2b.
 
 - **2026-12-06** — CP template: added `modinv(a)` = modpow(a, MOD - 2)
   (Fermat; MOD prime). Verified headless against Python's pow(): 2^n / 4 and

@@ -145,6 +145,9 @@ end
 
 function M.settings(path) return read_store()[path] or {} end
 
+-- Every file's settings: { [path] = { tl, checker, name, url, ... } }
+function M.all_settings() return read_store() end
+
 function M.save_settings(path, s)
   local all = read_store()
   all[path] = s

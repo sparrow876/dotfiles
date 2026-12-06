@@ -219,13 +219,12 @@ contest under `~/cp`:
 
 | Problem | File |
 |---------|------|
-| "B. Two Sums", Codeforces Round 1000 (Div. 2) | `~/cp/Codeforces/Codeforces_Round_1000_Div_2/B.cpp` |
+| Codeforces 2063 B, from the contest page **or** the problemset | `~/cp/Codeforces/Codeforces_Round_1000_Div_2/2063B.cpp` |
 | "A - Welcome", AtCoder Beginner Contest 390 | `~/cp/AtCoder/AtCoder_Beginner_Contest_390/A.cpp` |
-| Codeforces problemset page (problem 4A) | `.../4A.cpp` |
 | "Weird Algorithm" (CSES, no letter) | `~/cp/CSES/CSES_Problem_Set/Weird_Algorithm.cpp` |
 
-Clicking **+** again on the same problem just opens it (your code and tests
-stay). A different problem that would get the same name becomes `B-2.cpp`.
+Clicking **+** again on the same problem (from either Codeforces page) just
+opens it (your code and tests stay). A different problem that would get the same name becomes `B-2.cpp`.
 (Neovim listens on port 10045, CP Editor's, on this laptop only, and only
 while CP mode is on.)
 
