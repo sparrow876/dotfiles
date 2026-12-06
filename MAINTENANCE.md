@@ -204,6 +204,48 @@ updates via HP's own updater).
 `snapper -c root list | tail` (the "pre" snapshot = before the update),
 Arch news, this file's §9. Rollback: ROOT-STEPS §1.6.
 
+**When the user says "I updated"** (their choice, 2026-12-06: no self-test
+script; they tell Claude and Claude checks). Read-only checks first, nothing
+on their screen (no workspace switching, no test windows without the
+address-diff rule), no audible actions; tests that need a port/socket use a
+private one (§4.2b).
+1. What changed: `grep -E 'upgraded|installed|removed' /var/log/pacman.log |
+   tail -60` (the last transaction), `~/.local/state/dotfiles/update.log`,
+   `pacdiff -o` (.pacnew files), `systemctl --failed; systemctl --user --failed`,
+   broken stow links `find ~/.config ~/.local -xtype l 2>/dev/null`.
+2. Check what the updated packages touch (skip the rest):
+   - **hyprland / aquamarine / hyprutils**: `Hyprland --verify-config -c …`,
+     `hyprctl configerrors`, `hyprctl binds -j | jq length` (81 on
+     2026-12-06), a diff of `/usr/share/hypr/stubs/hl.meta.lua` against the
+     options we use (Lua API moves). Tearing: after the user's next game,
+     `grep -c PAGE_FLIP_ASYNC $XDG_RUNTIME_DIR/hypr/*/hyprland.log` = 0, and
+     whether `AQ_NO_MODIFIERS` is still needed (§4.3b).
+   - **quickshell / qt6-***: `qs log | tail` after a clean restart (§4.2), one
+     instance, IPC targets answer (`qs ipc call popups close`), idle CPU (§7).
+   - **linux / nvidia-***: dGPU `runtime_status` = suspended when idle,
+     `nvidia-smi` works, RTD3 item in §6.
+   - **pipewire / wireplumber**: `pactl list short modules | grep switch`,
+     default sink sane (§4.4).
+   - **bluez**: `journalctl --user -u headphone-media -n 20` shows
+     "registered with BlueZ", bluetoothd logged "Player registered" with no
+     parse error (§4.4).
+   - **mpd / mpdris2-rs**: `journalctl --user -u mpdris2-rs -n 30` without
+     parse errors; if the metadata types got fixed upstream (`busctl --user
+     get-property org.mpris.MediaPlayer2.mpd /org/mpris/MediaPlayer2
+     org.mpris.MediaPlayer2.Player Metadata`: mpris:length `x`) note it in §6.
+   - **neovim**, or plugins after `:Lazy update`: headless start with no
+     messages; render-markdown + snacks internals still there
+     (`require("snacks.image.doc").find`, the `snacks_image_attached` guard in
+     snacks/image/doc.lua, `Snacks.image.terminal.size().cell_height`); CP mode
+     headless test on port 10099 (§4.2b); clangd attaches to a .cpp.
+   - **kitty / imagemagick / ghostscript / texlive-***: formula conversion
+     (snacks' math template → pdflatex → magick args in markdown.lua) still
+     yields whole-cell PNGs; kitty opacity remote control (§4.2b).
+   - **steam / proton / mangohud / gamemode**: GAMING.md notes; ask the user
+     to launch a game when needed.
+3. Update the §1 version table, then add a dated "Post-update check" entry in
+   §9: versions, what was checked, what broke and the fix.
+
 ---
 
 ## 3. Adding, changing or removing a component
@@ -757,6 +799,13 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-06** — Post-update procedure written down (§2.7, "When the user
+  says 'I updated'"): the user prefers telling Claude after an update over a
+  self-test script. Package → checks map covering the fragile seams (Hyprland
+  Lua API and tearing, Quickshell, NVIDIA RTD3, PipeWire switch-on-connect,
+  BlueZ + headphone-media, mpdris2-rs metadata, Neovim/snacks internals and CP
+  mode, the formula pipeline). Files: MAINTENANCE.md §2.7.
 
 - **2026-12-06** — Formulas got a faint light halo around the strokes (user
   screenshot). Not dark pixels (checked: every visible pixel is the text
