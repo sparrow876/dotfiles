@@ -22,26 +22,28 @@ Contents:
 
 Recorded 2026-11-09 (build complete, steps 1–21; per-game setup waits for the games);
 updated 2026-11-10 after the 82-package upgrade; kernel, NVIDIA, Mesa, rofi,
-kitty rows refreshed 2026-11-24.
+kitty rows refreshed 2026-11-24; kernel, NVIDIA, Qt, PipeWire, kitty, rofi,
+gpu-screen-recorder, Neovim, MPD rows refreshed 2026-12-06 (187-package upgrade).
 BIOS F.28, Intel ME 16.1.32.2418, SSD (Micron MTFDKBA512TFH) firmware HPS0043.
 After an update, compare with `pacman -Q <pkg>` and update this table.
 
 | Component | Version |
 |-----------|---------|
-| Kernel | linux 7.3.5-arch1-1 |
-| Hyprland | 0.57.2 (Lua config) |
-| Quickshell | 0.3.2 |
-| NVIDIA | nvidia-open 620.73.04-1 / nvidia-utils 620.73.04-1 |
+| Kernel | linux 7.3.7-arch1-1 |
+| Hyprland | 0.57.2 (Lua config; package 0.57.2-2) |
+| Quickshell | 0.3.2 (built against Qt 6.12.0; Qt is 6.12.1 since 2026-12-06, rebuild pending, §6) |
+| NVIDIA | nvidia-open 620.85.02-2 / nvidia-utils 620.85.02-1 (RTD3 works again) |
 | Mesa | 26.3.1 |
-| PipeWire / WirePlumber | 1.6.11 / 0.5.19 |
+| PipeWire / WirePlumber | 1.6.12 / 0.5.19 |
 | awww (ex-swww) | 0.12.1 |
 | hypridle | 0.1.8 |
-| rofi | 2.1.1 (native Wayland) |
-| kitty | 0.51.0 |
-| gpu-screen-recorder | 6.1.7 |
+| rofi | 2.1.2 (native Wayland) |
+| kitty | 0.51.1 |
+| gpu-screen-recorder | 6.2.1 |
 | Steam / MangoHud / GameMode | 1.0.0.87 / 0.8.4 / 1.8.2 (gamescope 3.17.0) |
 | SDDM | 0.21.0 (X11 greeter) |
-| Neovim | 0.12.6 (plugins pinned in `nvim/.config/nvim/lazy-lock.json`) |
+| Neovim | 0.12.7 (plugins pinned in `nvim/.config/nvim/lazy-lock.json`) |
+| MPD / mpdris2-rs | 0.25.1 / 1.1.2 |
 | zathura | 2026.10.23 (+ pdf-mupdf) |
 | TeX Live | 2026 (basic, latexextra, fontsrecommended, binextra) |
 
@@ -222,6 +224,8 @@ private one (§4.2b).
      whether `AQ_NO_MODIFIERS` is still needed (§4.3b).
    - **quickshell / qt6-***: `qs log | tail` after a clean restart (§4.2), one
      instance, IPC targets answer (`qs ipc call popups close`), idle CPU (§7).
+     A Qt update without a Quickshell rebuild makes `qs log` warn "built
+     against Qt …": open item until Arch rebuilds it (§6).
    - **linux / nvidia-***: dGPU `runtime_status` = suspended when idle,
      `nvidia-smi` works, RTD3 item in §6.
    - **pipewire / wireplumber**: `pactl list short modules | grep switch`,
@@ -229,7 +233,8 @@ private one (§4.2b).
    - **bluez**: `journalctl --user -u headphone-media -n 20` shows
      "registered with BlueZ", bluetoothd logged "Player registered" with no
      parse error (§4.4).
-   - **mpd / mpdris2-rs**: `journalctl --user -u mpdris2-rs -n 30` without
+   - **mpd / mpdris2-rs**: queue still there (MPD may discard its database
+     and lose the queue: §4.4); `journalctl --user -u mpdris2-rs -n 30` without
      parse errors; if the metadata types got fixed upstream (`busctl --user
      get-property org.mpris.MediaPlayer2.mpd /org/mpris/MediaPlayer2
      org.mpris.MediaPlayer2.Player Metadata`: mpris:length `x`) note it in §6.
@@ -238,6 +243,8 @@ private one (§4.2b).
      (`require("snacks.image.doc").find`, the `snacks_image_attached` guard in
      snacks/image/doc.lua, `Snacks.image.terminal.size().cell_height`); CP mode
      headless test on port 10099 (§4.2b); clangd attaches to a .cpp.
+   - **bat**: a new version can't read the old cache ("binary caches … not
+     compatible", and `cat` is bat): `bat cache --build`.
    - **kitty / imagemagick / ghostscript / texlive-***: formula conversion
      (snacks' math template → pdflatex → magick args in markdown.lua) still
      yields whole-cell PNGs; kitty opacity remote control (§4.2b).
@@ -563,6 +570,18 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   logic with `headphone-media.py --session-test` (object on the session bus).
   Log: `journalctl --user -u headphone-media`.
 
+- **MPD upgrades** (0.24 → 0.25, 2026-12-06): MPD may discard its database on
+  first start ("exception: Tag list mismatch, discarding database file") and
+  rescan; the queue is restored from `~/.local/state/mpd/state` *before* the
+  rescan, finds no songs and comes up empty. The state file still holds the old
+  queue until MPD next saves: back it up, check every `N:uri` line exists
+  (`find "(file == \"…\")"`), `systemctl --user stop mpd`, copy it back,
+  start mpd (restore_paused: comes back paused at the same song/position).
+  mpdris2-rs is `PartOf=mpd.service` (override.conf) since then: after
+  reconnecting to a restarted MPD it refreshed the play state but not the
+  song (no title in the bar). MPD 0.25 also logs ~60 "ALSA lib … cannot find
+  card '0'" lines at start (probing ALSA; output is PipeWire): noise.
+
 ### 4.5 Recording / capture
 
 - gpu-screen-recorder encodes on the GPU driving the display (Intel Quick Sync
@@ -711,20 +730,14 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   the USB bus in any boot since install; most likely its connector/cable after
   a hinge repair. Internal digital mic works. Don't debug drivers for it; once
   repaired it should simply appear in `lsusb` (uvcvideo is built in).
-- **RTX 3050 never powers off on kernel 7.3+** (since 2026-11-13): NVIDIA bug
-  7039712 / https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1507
-  (fix PR #1512). User chose to wait for the official fix (no workaround).
-  After each kernel or nvidia-open update, check
-  `cat /proc/driver/nvidia/gpus/0000:01:00.0/power` → "Runtime D3 status:
-  Enabled (fine-grained)" and `power/runtime_status` → suspended when idle;
-  then remove this item. Quick source check for a new driver release:
-  `curl -s https://raw.githubusercontent.com/NVIDIA/open-gpu-kernel-modules/<tag>/kernel-open/nvidia/nv-pci.c | grep -c init_fs`
-  (> 0 = fix included). Last checked 2026-11-19: linux 7.3.4.arch1-2 +
-  nvidia-open 620.70.06-3 (both rebuilds) still "Disabled by default";
-  NVIDIA's new 620.73.04 (2026-11-18) does NOT contain it; PR #1512 still open.
-  Rechecked 2026-11-21 on linux 7.3.5.arch1-1 + nvidia-open 620.73.04-1:
-  still "Disabled by default", 0 ms suspended. PR #1512 unmerged; two Arch
-  users report 620.73.04 + #1512 rebuilt locally (nvidia-open-dkms) fixes it.
+- **Quickshell needs a rebuild for Qt 6.12.1** (2026-12-06): `qs log` warns
+  "built against Qt 6.12.0 … likely to cause crashes, the quickshell package
+  must be rebuilt" (it uses Qt private APIs). Package is Arch `extra`
+  0.3.2-1 (built 2026-10-08); no rebuild published yet. No crash seen. Plan:
+  the next `update` should bring 0.3.2-2; check `pacman -Si quickshell`. If the
+  bar crashes before that, the user can rebuild Arch's own package (ROOT-STEPS
+  style: `yay -G quickshell && cd quickshell && makepkg -si`), no source
+  changes. Remove this item once `qs log` no longer warns.
 - Bluetooth PIN / code confirmation is handled by blueman-applet (the pairing
   agent, since 2026-11-11): notifications with Confirm/Deny or a PIN dialog, not
   inside the bar menu itself.
@@ -799,6 +812,35 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-06** — Post-update check (user: "i updated"), 187 packages at
+  22:18–22:20, rebooted 22:21: linux 7.3.7, nvidia-open 620.85.02, Qt 6.12.1,
+  PipeWire 1.6.12, MPD 0.25.1, Neovim 0.12.7 + LuaJIT, Hyprland 0.57.2-2
+  rebuild, kitty 0.51.1, rofi 2.1.2, satty 0.23, gpu-screen-recorder 6.2.1,
+  bat 0.27, fastfetch 2.72, lazygit 0.67, zoxide 0.11, ripgrep 16,
+  python-dateutil 4.0, ProtonVPN app 4.20, Zen, Teams, Vesktop, Claude.
+  Fixed: (1) bat 0.27 refused its old cache → every `cat` (alias) printed an
+  error: `bat cache --build` (rice theme back). (2) MPD 0.25 discarded its
+  database on first start and came up with an empty queue: restored the
+  24-song queue from the state file (backed up first; all songs found in the
+  rescanned database; paused at the same song and position). (3) mpdris2-rs
+  kept the play state but no title after MPD restarted: restarted it, and
+  `PartOf=mpd.service` in its override (tested: restarting MPD restarts it,
+  title shown). Resolved: **the RTX 3050 sleeps again** (RTD3 "Enabled
+  (fine-grained)", runtime_status suspended, back to suspended after an
+  nvidia-smi wake-up) with nvidia 620.85.02 / linux 7.3.7: §6 item removed.
+  Open: Quickshell built against Qt 6.12.0 warns about crashes until Arch
+  rebuilds it (none seen; §6). Checked OK: no failed units, no .pacnew,
+  Hyprland config valid, 81 binds, 0 rejected tearing flips; one qs, IPC
+  answers; switch-on-connect loaded; headphone-media registered with BlueZ
+  without parse errors; mpdris2-rs types still uint64/string (workaround
+  still needed); Neovim headless: no messages, snacks internals present,
+  render-markdown all modes, CP mode AC on port 10099 (real ~/cp untouched),
+  clangd attaches; zsh starts clean; fastfetch, rofi themes, satty and
+  gpu-screen-recorder flags, lazygit config, ProtonVPN imports, portals,
+  kitty remote control all fine. Noted: MPD 0.25 ALSA probe noise (§4.4).
+  Files: systemd/.config/systemd/user/mpdris2-rs.service.d/override.conf,
+  MAINTENANCE.md §1, §2.7, §4.4, §6.
 
 - **2026-12-06** — Post-update procedure written down (§2.7, "When the user
   says 'I updated'"): the user prefers telling Claude after an update over a
