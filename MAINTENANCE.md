@@ -250,6 +250,8 @@ private one (§4.2b).
      yields whole-cell PNGs; kitty opacity remote control (§4.2b).
    - **steam / proton / mangohud / gamemode**: GAMING.md notes; ask the user
      to launch a game when needed.
+   - **zen-browser-bin**: if `/usr/share/applications/zen.desktop` gained or
+     changed actions, regenerate our override (§4.3).
 3. Update the §1 version table, then add a dated "Post-update check" entry in
    §9: versions, what was checked, what broke and the fix.
 
@@ -481,6 +483,16 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 - Open modules 595+: `nvidia-suspend/resume/hibernate` services are NOT needed
   (the package disables them). `PreserveVideoMemoryAllocations=2` means auto =
   on when `UseKernelSuspendNotifiers=1` (it is).
+- Zen (Firefox) woke the RTX 3050 while playing video: glvnd loads every EGL
+  vendor, so Zen's video process (RDD; it decodes on Intel, iHD_drv_video) also
+  loaded libEGL_nvidia and held /dev/nvidia0 + renderD129. Fix:
+  applications/.local/share/applications/zen.desktop overrides the system
+  launcher (same ID, so rofi and xdg links use it) with
+  `env __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json`
+  on every Exec line (translations dropped). Check: `eglinfo -B` with/without
+  that variable while watching `power/runtime_active_time`. Who holds the GPU:
+  `ls -l /proc/*/fd | grep -E 'nvidia0|renderD129'` (renderD129 = 01:00.0).
+  Hyprland and hyprpolkitagent holding it is normal (it still sleeps).
 - Anything that queries the RTX 3050 wakes it from D3 (~1.6 s, battery):
   GTK4's default Vulkan renderer did this on every launch → `GSK_RENDERER=ngl`
   (hypr `env.lua` + `systemd/.config/environment.d`). The stats panel only calls
@@ -812,6 +824,16 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-07** — RTX 3050 woke while watching YouTube in Zen (user). The GPU
+  itself sleeps fine (suspended, 0 ms active in 15 s idle). Zen's RDD (video)
+  process decodes on Intel but had NVIDIA's EGL loaded and the dGPU's device
+  files open: glvnd loads every EGL vendor and NVIDIA's queries wake the GPU.
+  Proved with eglinfo: all vendors → +1.8 s awake; Mesa only → +0 ms. Fix: Zen
+  launcher override with `__EGL_VENDOR_LIBRARY_FILENAMES=…/50_mesa.json`
+  (§4.3), linked via stow, GLib resolves zen.desktop to it; takes effect after
+  Zen is fully restarted. Files: applications/.local/share/applications/
+  zen.desktop, MAINTENANCE §2.7, §4.3.
 
 - **2026-12-06** — QDiskInfo added (user request): AUR-only (`qdiskinfo`, the
   source build; -bin and -git exist too). PKGBUILD [88e8c11] read: upstream

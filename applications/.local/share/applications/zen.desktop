@@ -1,0 +1,38 @@
+# Zen launcher override (generated from /usr/share/applications/zen.desktop,
+# zen-browser-bin 1.25.1b; translations left out). Only change: Zen loads
+# Mesa's EGL only. With NVIDIA's EGL loaded too (glvnd loads every vendor),
+# Zen's video process queried the RTX 3050 during playback and woke it from
+# its sleep (tested 2026-12-07 with eglinfo: all vendors = GPU awake, Mesa only
+# = stays asleep). Zen draws on the Intel iGPU anyway. If the system file gains
+# new actions after an update, regenerate (MAINTENANCE §4.3).
+[Desktop Entry]
+Name=Zen Browser
+Comment=A fast, private and secure web browser built to improve your day-to-day experience.
+Exec=env __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json /opt/zen-browser-bin/zen-bin %u
+Icon=zen-browser
+Type=Application
+MimeType=application/json;application/pdf;application/rdf+xml;application/rss+xml;application/x-xpinstall;application/xhtml+xml;application/xml;audio/flac;audio/ogg;audio/webm;image/avif;image/gif;image/jpeg;image/png;image/svg+xml;image/webp;text/html;text/xml;video/ogg;video/webm;x-scheme-handler/chrome;x-scheme-handler/http;x-scheme-handler/https;x-scheme-handler/mailto;
+StartupWMClass=zen
+Categories=Network;WebBrowser;
+StartupNotify=true
+Terminal=false
+X-MultipleArgs=false
+GenericName=Web Browser
+Keywords=Internet;WWW;Browser;Web;Explorer;
+Actions=new-window;new-blank-window;new-private-window;profilemanager;
+
+[Desktop Action new-window]
+Exec=env __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json /opt/zen-browser-bin/zen-bin %u
+Name=New Window
+
+[Desktop Action new-blank-window]
+Exec=env __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json /opt/zen-browser-bin/zen-bin --blank-window %u
+Name=New Blank Window
+
+[Desktop Action new-private-window]
+Exec=env __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json /opt/zen-browser-bin/zen-bin --private-window %u
+Name=New Private Window
+
+[Desktop Action profilemanager]
+Exec=env __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json /opt/zen-browser-bin/zen-bin --ProfileManager %u
+Name=Open Profile Manager
