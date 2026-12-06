@@ -6,7 +6,7 @@ It's also the default editor for anything that opens one (git commit messages,
 
 **Space is the "leader" key.** Press Space and wait half a second: a menu
 (which-key) pops up listing every shortcut that starts with Space. You don't
-need to memorise this page.
+need to memorise this page: **`Space ?`** opens it inside Neovim.
 
 ---
 
@@ -25,6 +25,7 @@ The current mode is shown at the bottom left of the status line.
 
 | Keys | Does |
 |------|------|
+| `Space ?` | **this cheat sheet** in a floating window (`q` closes, `/` searches) |
 | `Space w` | save |
 | `Space q` | close this window (asks to save if needed) |
 | `:qa` Enter | quit everything |

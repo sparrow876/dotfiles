@@ -38,6 +38,29 @@ map("v", ">", ">gv", "Indent right")
 -- Diagnostics (errors/warnings)
 map("n", "<leader>d", vim.diagnostic.open_float, "Show the error under the cursor")
 
+-- Space ? : the cheat sheet (~/dotfiles/nvim/CHEATSHEET.md) in a floating
+-- window, read-only. q or Esc closes it; / searches as usual.
+map("n", "<leader>?", function()
+  -- ~/.config/nvim is a link into the repo; the cheat sheet sits two folders up
+  local path = vim.fs.dirname(vim.fs.dirname(vim.fn.resolve(vim.fn.stdpath("config")))) .. "/CHEATSHEET.md"
+  if not vim.uv.fs_stat(path) then path = vim.fn.expand("~/dotfiles/nvim/CHEATSHEET.md") end
+  local buf = vim.fn.bufadd(path)
+  vim.fn.bufload(buf)
+  vim.bo[buf].buflisted, vim.bo[buf].bufhidden = false, "wipe" -- reread fresh every time
+  vim.bo[buf].modifiable, vim.bo[buf].readonly = false, true
+  local w, h = math.min(110, vim.o.columns - 4), vim.o.lines - 6
+  local win = vim.api.nvim_open_win(buf, true, {
+    relative = "editor", width = w, height = h, border = "rounded",
+    row = math.floor((vim.o.lines - h) / 2) - 1, col = math.floor((vim.o.columns - w) / 2),
+    title = " Neovim cheat sheet · q closes ", title_pos = "center",
+  })
+  vim.wo[win].wrap, vim.wo[win].linebreak = true, true
+  vim.wo[win].number, vim.wo[win].relativenumber, vim.wo[win].signcolumn = false, false, "no"
+  for _, key in ipairs({ "q", "<Esc>" }) do
+    vim.keymap.set("n", key, function() vim.api.nvim_win_close(win, true) end, { buffer = buf, nowait = true })
+  end
+end, "Cheat sheet (this help)")
+
 -- Competitive programming mode (C++, CP Editor style): lua/cp/, CHEATSHEET.md.
 -- Its own keys (Space r, Space p …, ]t / [t) exist only while it's on.
 map("n", "<leader>cp", function() require("cp").toggle() end, "CP mode on/off (competitive programming)")

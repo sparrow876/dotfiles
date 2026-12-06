@@ -708,6 +708,13 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-06** — `Space ?` in Neovim opens nvim/CHEATSHEET.md in a
+  read-only floating window (user request; q / Esc close, reread on every
+  open). Path found through the ~/.config/nvim link (two folders up from the
+  resolved config dir), falling back to ~/dotfiles/nvim/CHEATSHEET.md.
+  Verified headless: float 110×46, markdown, closes cleanly, reopens.
+  Files: nvim/.config/nvim/lua/keymaps.lua, nvim/CHEATSHEET.md.
+
 - **2026-12-06** — Competitive programming mode for C++ in Neovim (user:
   "copy cp-editor type layout and rules", toggleable). Built in-repo (no
   plugin) after reading CP Editor's source (commit 2a89e75). Space c p /
