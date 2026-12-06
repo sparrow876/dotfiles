@@ -360,10 +360,9 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   `render_modes = true` (drawn in every mode; its anti_conceal keeps only the
   cursor line raw) + snacks.nvim with ONLY `image` enabled for formulas
   (pdflatex + magick → PNG in ~/.cache/nvim/snacks/image, shown with kitty
-  Unicode placeholders; made at 4× and shrunk (Lanczos + unsharp), padded to
-  whole cells, tagged 96 dpi × snacks' cell scale × 1.03 (float-rounding
-  margin), in \small, so kitty
-  shows them 1:1 — kitty's own scaling looks jagged (down) or blurred (up);
+  Unicode placeholders; made at 4× and shrunk by 4×4 averaging (Lanczos /
+  -unsharp ring = halo), padded to whole cells, tagged 96 dpi × snacks' cell
+  scale × 1.03 (float-rounding margin), in \small, so kitty shows them 1:1 — kitty's own scaling looks jagged (down) or blurred (up);
   snacks caches PNGs by formula, so clear the cache after changing this; needs the `latex` parser, used only for Markdown's
   injected math). snacks attaches to every language that has an images.scm
   query, latex included; .tex buffers are skipped by setting
@@ -758,6 +757,16 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-06** — Formulas got a faint light halo around the strokes (user
+  screenshot). Not dark pixels (checked: every visible pixel is the text
+  colour; none darker than the background on screen) but ringing: Lanczos
+  and -unsharp overshoot leave a faint ring a pixel or two outside each
+  stroke. Counted stray faint pixels on x²+y²=z²: Lanczos+unsharp 227,
+  Lanczos 221, Mitchell 53, 4×4 box average (-scale 25%) 33, direct render 8;
+  zoomed comparison: box is clean and as crisp. Fix: `-scale 25%` instead of
+  `-filter Lanczos -resize 25% -unsharp …`. Cleared the image cache.
+  Files: nvim/.config/nvim/lua/plugins/markdown.lua (commit 3ea626f).
 
 - **2026-12-06** — After that, x²+y²=z² (in a sentence) was too small (user
   screenshot: shown at 0.7× of its 100×23 image). Cause: snacks computes
