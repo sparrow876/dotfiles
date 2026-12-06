@@ -356,6 +356,18 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   Verify by sampling pixels with grim (padding = exactly `#2E3440` in nvim).
 - blink.cmp uses the Lua fuzzy matcher (no prebuilt binary download);
   `:checkhealth` warns about that, expected.
+- Markdown live preview (lua/plugins/markdown.lua): render-markdown.nvim with
+  `render_modes = true` (drawn in every mode; its anti_conceal keeps only the
+  cursor line raw) + snacks.nvim with ONLY `image` enabled for formulas
+  (pdflatex + magick → PNG in ~/.cache/nvim/snacks/image, shown with kitty
+  Unicode placeholders; needs the `latex` parser, used only for Markdown's
+  injected math). snacks attaches to every language that has an images.scm
+  query, latex included; .tex buffers are skipped by setting
+  `vim.b.snacks_image_attached = true` on FileType tex (snacks' own guard,
+  internal: re-check after a snacks update). `:checkhealth snacks` outside
+  kitty reports "terminal does not support the kitty graphics protocol"
+  (expected headless); `mmdc` (Mermaid) and the web-language parsers are
+  missing on purpose. snacks can run curl/wget for `![](https://...)` images.
 - **CP mode** (`lua/cp/`, Space c p; user guide: nvim/CHEATSHEET.md §9) is
   own code modelled on CP Editor (rules read from its source at commit
   2a89e75: settings.json defaults, Checker.cpp, mainwindow.cpp onRunFinished;
@@ -737,6 +749,20 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-06** — Neovim: C++ Treesitter parser (user OK'd; indentation
+  checked: `gg=G` on the CP template changes 0 lines, a typed `if {}` block
+  indents right), and an Obsidian-like Markdown live preview (user: formulas
+  didn't render, and Insert mode showed everything raw). render-markdown
+  `render_modes = true` (state check: drawn in n/i/v/V/c, cursor line raw via
+  anti_conceal); formulas via snacks.nvim v2.31.0 (e6fd58c) image module only,
+  latex parser added (vimtex keeps .tex: Treesitter not started there, snacks
+  skipped via its attach flag). Toolchain checked: snacks' standalone template
+  compiles with pdflatex in 0.15 s and converts with magick (viewed the PNG).
+  `:checkhealth snacks`: kitty, magick, pdflatex, gs OK. Startup 38-44 ms.
+  The images themselves need a real kitty window: pending the user's check.
+  Files: nvim/.config/nvim/lua/plugins/{markdown,treesitter}.lua,
+  lazy-lock.json, nvim/CHEATSHEET.md §5, README.md, MAINTENANCE §4.2b.
 
 - **2026-12-06** — Markdown drawn in Neovim (user request): render-markdown.nvim
   pinned to v8.14.0 (640a3ec; v8.15.0 was 4 days old), lazy on ft markdown,

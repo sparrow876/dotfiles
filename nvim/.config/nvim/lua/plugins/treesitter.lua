@@ -1,8 +1,9 @@
 -- Treesitter: better syntax highlighting and indentation (main branch API).
 -- Parsers are compiled once (needs tree-sitter-cli + a C compiler).
--- LaTeX is left to vimtex's own highlighting, as vimtex recommends.
-local parsers = { "lua", "vim", "vimdoc", "query", "bash", "python", "c", "rust",
-                  "markdown", "markdown_inline", "html", "json", "toml", "yaml", "bibtex", "diff", "gitcommit" }
+-- LaTeX is left to vimtex's own highlighting, as vimtex recommends (the latex
+-- parser is only for formulas inside Markdown, lua/plugins/markdown.lua).
+local parsers = { "lua", "vim", "vimdoc", "query", "bash", "python", "c", "cpp", "rust",
+                  "markdown", "markdown_inline", "html", "latex", "json", "toml", "yaml", "bibtex", "diff", "gitcommit" }
 return {
   "nvim-treesitter/nvim-treesitter",
   branch = "main",
