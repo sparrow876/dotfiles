@@ -15,6 +15,11 @@ long long modpow(long long a, long long b) {
     return res;
 }
 
+// Inverse modulo MOD (Fermat: MOD is prime); a must not be a multiple of MOD
+long long modinv(long long a) {
+    return modpow(a, MOD - 2);
+}
+
 signed main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
