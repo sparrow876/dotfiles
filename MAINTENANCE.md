@@ -734,6 +734,11 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-06** — CP template updated from the user's 2285C.cpp minus the
+  loop body: MOD = 1e9+7 + modpow(), `int t; cin >> t; while (t--) { }` with
+  the cursor inside the loop. Verified headless: cursor on that line, a
+  modpow test compiles and passes. Files: nvim/.config/nvim/templates/cp.cpp.
+
 - **2026-12-06** — Music didn't pause when taking the Bluetooth headphones
   (ACCENTUM Plus, Smart Pause) off. Watched it live (dbus-monitor on MPRIS
   calls, temporary Hyprland binds logging Stop/Rewind/Forward, polling BT +

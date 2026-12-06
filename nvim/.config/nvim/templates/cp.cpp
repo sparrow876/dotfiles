@@ -1,9 +1,26 @@
 #include <bits/stdc++.h>
 using namespace std;
 #define int long long
+constexpr long long MOD = 1e9 + 7;
+
+long long modpow(long long a, long long b) {
+    a %= MOD;
+    long long res = 1;
+    while (b > 0) {
+        if (b & 1)
+            res = (res * a) % MOD;
+        a = (a * a) % MOD;
+        b >>= 1;
+    }
+    return res;
+}
 
 signed main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
-    /*cursor*/
+    int t;
+    cin >> t;
+    while (t--) {
+        /*cursor*/
+    }
 }
