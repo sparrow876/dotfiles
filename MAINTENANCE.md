@@ -825,6 +825,17 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-07** — Double-clicking a .cpp file in Nautilus did nothing (user).
+  Nautilus (GIO) types files by shared-mime-info globs: .cpp = text/x-c++src,
+  .hpp = text/x-c++hdr, .h = text/x-chdr, .java = text/x-java; our list only had
+  libmagic's names (text/x-c++, from `xdg-mime query filetype`). For those four
+  GIO chose nvim.desktop (Terminal=true, which GIO couldn't start). Added them
+  plus text/x-csrc to hyprland-mimeapps.list and nvim-kitty.desktop's MimeType;
+  checked 37 extensions with `gio info -a standard::content-type` + `gio mime`:
+  all code/text types now → nvim-kitty (.xml stays Zen, .ts = Qt linguist).
+  Check types with gio, not xdg-mime. Files: xdg/.config/hyprland-mimeapps.list,
+  applications/.local/share/applications/nvim-kitty.desktop.
+
 - **2026-12-07** — RTX 3050 woke while watching YouTube in Zen (user). The GPU
   itself sleeps fine (suspended, 0 ms active in 15 s idle). Zen's RDD (video)
   process decodes on Intel but had NVIDIA's EGL loaded and the dGPU's device

@@ -51,6 +51,13 @@ application/toml=nvim-kitty.desktop
 application/x-yaml=nvim-kitty.desktop
 text/x-c=nvim-kitty.desktop
 text/x-c++=nvim-kitty.desktop
+# the names GIO/Nautilus use (from shared-mime-info globs; the ones above are
+# libmagic's): without these, nvim.desktop claimed them and a click did nothing
+text/x-csrc=nvim-kitty.desktop
+text/x-chdr=nvim-kitty.desktop
+text/x-c++src=nvim-kitty.desktop
+text/x-c++hdr=nvim-kitty.desktop
+text/x-java=nvim-kitty.desktop
 text/x-lua=nvim-kitty.desktop
 text/x-tex=nvim-kitty.desktop
 text/csv=nvim-kitty.desktop

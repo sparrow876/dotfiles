@@ -8,4 +8,4 @@ Exec=kitty -e nvim %F
 Icon=nvim
 Terminal=false
 NoDisplay=true
-MimeType=text/plain;text/markdown;text/x-shellscript;application/x-shellscript;text/x-python;application/json;application/toml;application/x-yaml;text/x-c;text/x-c++;text/x-lua;text/x-tex;text/csv;
+MimeType=text/plain;text/markdown;text/x-shellscript;application/x-shellscript;text/x-python;application/json;application/toml;application/x-yaml;text/x-c;text/x-c++;text/x-csrc;text/x-chdr;text/x-c++src;text/x-c++hdr;text/x-java;text/x-lua;text/x-tex;text/csv;
