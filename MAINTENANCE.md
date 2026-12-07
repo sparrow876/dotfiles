@@ -825,6 +825,18 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-07** — CP template (user: like 2284C1.cpp, general modulus, add
+  isPrime): `powmod(a, e, m)` replaces the MOD-only modpow (modinv now
+  powmod(a, MOD - 2, MOD)); `isPrime` = trial division by primes ≤ 37 +
+  deterministic Miller–Rabin. Changed from 2284C1's versions so they're safe for
+  any 64-bit input: products in __int128 (r * a % m overflowed above ~3e9) and
+  the 12 bases 2…37 (2, 7, 61 is exact only below 4,759,123,141); negative a and
+  m = 1 handled. Tested 206,020 cases: powmod vs Python pow (m up to 2^63),
+  isPrime vs a sieve below 200,000 and coreutils `factor` on 3,000 random
+  64-bit numbers + 20 tricky ones (Carmichaels, strong pseudoprimes incl.
+  3825123056546413051): 0 mismatches; compiles with -Wall clean.
+  Files: nvim/.config/nvim/templates/cp.cpp.
+
 - **2026-12-07** — Double-clicking a .cpp file in Nautilus did nothing (user).
   Nautilus (GIO) types files by shared-mime-info globs: .cpp = text/x-c++src,
   .hpp = text/x-c++hdr, .h = text/x-chdr, .java = text/x-java; our list only had
