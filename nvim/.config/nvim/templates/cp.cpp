@@ -44,6 +44,36 @@ bool isPrime(long long n) {
     return true;
 }
 
+vector<int32_t> spf, primes;
+
+void sieve(int32_t n) {
+    spf.assign(n + 1, 0);
+    primes.clear();
+    for (int32_t i = 2; i <= n; i++) {
+        if (spf[i] == 0) {
+            spf[i] = i;
+            primes.push_back(i);
+        }
+        for (int32_t p : primes) {
+            if (p > spf[i] || (long long)i * p > n) break;
+            spf[i * p] = p;
+        }
+    }
+}
+
+vector<pair<long long, long long>> factorize(long long x) {
+    vector<pair<long long, long long>> f;
+    while (x > 1) {
+        long long p = spf[x], e = 0;
+        while (x % p == 0) {
+            x /= p;
+            e++;
+        }
+        f.push_back({p, e});
+    }
+    return f;
+}
+
 signed main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);

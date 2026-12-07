@@ -825,6 +825,17 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-07** — CP template: linear sieve (user request). `sieve(n)` fills
+  `spf` (smallest prime factor) and `primes`; `factorize(x)` returns {p, e}
+  pairs via spf (x ≤ n). Tables are `vector<int32_t>` because the template's
+  `#define int long long` would double them (1e7: 40 MB, not 80). Runs only
+  when called. Tested: sieve(1e7) 45 ms, 664,579 primes; spf[n]==n agrees with
+  isPrime for all n ≤ 1e7; factorize rebuilds every n ≤ 1e6 from increasing
+  primes; sieve(0)/sieve(1)/factorize(1) fine; -Wall clean. Measured why both
+  stay: isPrime on every n < 1e7 took 1,171 ms vs 66 ms with the sieve;
+  isPrime is ~0.17 µs per random 63-bit number, ~5 µs worst case (a prime).
+  Files: nvim/.config/nvim/templates/cp.cpp.
+
 - **2026-12-07** — CP template (user: like 2284C1.cpp, general modulus, add
   isPrime): `powmod(a, e, m)` replaces the MOD-only modpow (modinv now
   powmod(a, MOD - 2, MOD)); `isPrime` = trial division by primes ≤ 37 +
