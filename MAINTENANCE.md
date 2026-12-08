@@ -825,6 +825,20 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-08** — Headphones "connected" but audio on the laptop speakers
+  (user). BlueZ: ACCENTUM Plus paired/bonded/trusted but Connected: no, no
+  bluez sink. Last connection 2026-12-07 22:09; the laptop slept 22:41 →
+  16:59 and they never reconnected; two failed attempts 18:44/18:45 ("Unable
+  to get Hands-Free Voice gateway SDP record: Host is down"). `bluetoothctl
+  connect` → `org.bluez.Error.InProgress br-connection-busy` twice: a
+  connection attempt stuck since the resume. Fix: `bluetoothctl power off;
+  power on` (no root; nothing else was connected), then connect → Connected,
+  switch-on-connect made it the default sink, MPD's stream on it,
+  headphone-media kept its registration (adapter object survives a power
+  toggle). First time seen; if it recurs after resume, consider a user-level
+  resume hook (logind PrepareForSleep) that power-cycles a busy adapter.
+  User-side fix: Bluetooth menu → Bluetooth off/on → connect. Files: none.
+
 - **2026-12-07** — CP template: linear sieve (user request). `sieve(n)` fills
   `spf` (smallest prime factor) and `primes`; `factorize(x)` returns {p, e}
   pairs via spf (x ≤ n). Tables are `vector<int32_t>` because the template's
