@@ -316,6 +316,7 @@ More in [MAINTENANCE.md](MAINTENANCE.md) §8.
 | [zsh/SHELL-CHEATSHEET.md](zsh/SHELL-CHEATSHEET.md) | the shell and CLI tools, in plain English |
 | [nvim/CHEATSHEET.md](nvim/CHEATSHEET.md) | Neovim + LaTeX, in plain English |
 | [system/GAMING.md](system/GAMING.md) | Steam, launch options, controller, per-game notes |
+| [system/SYSTEM-PROFILE.md](system/SYSTEM-PROFILE.md) | hardware + software facts, for asking an AI "can this run X?" |
 | [system/APPS.md](system/APPS.md) | Outlook, Teams, Vesktop, Claude, Google Drive, LocalSend |
 | [lockscreen/README.md](lockscreen/README.md) | how the qylock lock/login screen is set up, and its patch |
 

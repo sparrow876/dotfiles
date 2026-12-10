@@ -252,8 +252,10 @@ private one (§4.2b).
      to launch a game when needed.
    - **zen-browser-bin**: if `/usr/share/applications/zen.desktop` gained or
      changed actions, regenerate our override (§4.3).
-3. Update the §1 version table, then add a dated "Post-update check" entry in
-   §9: versions, what was checked, what broke and the fix.
+3. Update the §1 version table (and system/SYSTEM-PROFILE.md when kernel,
+   glibc, NVIDIA/CUDA, Mesa, Qt/GTK or a language runtime changed), then add a
+   dated "Post-update check" entry in §9: versions, what was checked, what
+   broke and the fix.
 
 ---
 
@@ -824,6 +826,15 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-10** — system/SYSTEM-PROFILE.md (user request): a short, measured
+  description of the machine for other AI agents to judge "can it run X":
+  hardware (x86-64-v3, no AVX-512, 16 GB, RTX 3050 4 GB CC 8.6), OS (glibc
+  2.44, Secure Boot off, multilib, AppImage yes, no Flatpak/Docker), Wayland/
+  Hyprland + XWayland, portals, PipeWire, Vulkan 1.4 / GL 4.6 / CUDA 13.5 /
+  PyTorch-CUDA, runtimes, Proton, firewall, plus a decision checklist. No
+  personal data. Kept current via the post-update checklist (§2.7).
+  Files: system/SYSTEM-PROFILE.md, README.md, MAINTENANCE.md §2.7.
 
 - **2026-12-08** — Headphones "connected" but audio on the laptop speakers
   (user). BlueZ: ACCENTUM Plus paired/bonded/trusted but Connected: no, no
