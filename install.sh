@@ -307,6 +307,9 @@ step_rust() {
   info "Rust: stable toolchain + rust-analyzer"
   rustup default stable
   rustup component add rust-analyzer rust-src
+  # musl target: AUR builds that list `rust-musl` (motrix) compile for it, and
+  # rustup only *claims* to provide rust-musl
+  rustup target add x86_64-unknown-linux-musl
 }
 
 user_setup() {

@@ -827,6 +827,19 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-10** — Motrix added (user request): AUR `motrix` 2.5.2 = upstream's
+  latest (motrix-bin is flagged out of date). PKGBUILD [5e05652] read: source
+  tarball (sha256 checked against the download), patch only adds
+  MOTRIX_RESOURCES_PATH for running on Arch's electron44; build fetches npm deps
+  via pnpm's frozen lockfile and aria2 from motrixapp/aria2 releases verified
+  against engine.lock.json; no .install. Gotcha: its Rust native host targets
+  x86_64-unknown-linux-musl; rustup claims to provide rust-musl, so yay won't
+  install the package, and rustup had no musl target → the build would fail.
+  install.sh step rust now adds the target; on this laptop the user runs
+  `rustup target add x86_64-unknown-linux-musl` once. Optional deps
+  (libayatana-appindicator, libnotify, yt-dlp, ffmpeg) already installed.
+  Files: packages/aur.txt, install.sh.
+
 - **2026-12-10** — system/SYSTEM-PROFILE.md (user request): a short, measured
   description of the machine for other AI agents to judge "can it run X":
   hardware (x86-64-v3, no AVX-512, 16 GB, RTX 3050 4 GB CC 8.6), OS (glibc
