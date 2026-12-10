@@ -241,7 +241,8 @@ private one (§4.2b).
    - **neovim**, or plugins after `:Lazy update`: headless start with no
      messages; render-markdown + snacks internals still there
      (`require("snacks.image.doc").find`, the `snacks_image_attached` guard in
-     snacks/image/doc.lua, `Snacks.image.terminal.size().cell_height`); CP mode
+     snacks/image/doc.lua, `Snacks.image.terminal.size().cell_height`,
+     `require("snacks.image.inline")` conceal/get(from, to)); CP mode
      headless test on port 10099 (§4.2b); clangd attaches to a .cpp.
    - **bat**: a new version can't read the old cache ("binary caches … not
      compatible", and `cat` is bat): `bat cache --build`.
@@ -429,6 +430,16 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   then fires snacks' own BufWinEnter autocmd (group snacks.image.inline.<buf>)
   so it re-scans and closes the images (it deletes placements it no longer
   finds). Internal API: re-check after a snacks update.
+  fix_cursor_line_range (markdown.lua config): snacks' Inline:conceal shows
+  the source of formulas on the cursor line(s) via Inline:get(from, to), whose
+  extmark range ends at `{ to, -1 }` (0-based row `to` = the NEXT line), so
+  the line below the cursor went raw too (2.31.x, still in 2.32.0). The
+  wrapper drops placements whose extmarks don't touch rows from-1..to-1, for
+  that call only; it stays correct if upstream fixes the range.
+  Wide tables: render-markdown's pipe_table wrap hides rows wider than the
+  window (conceal_lines) and draws a wrapped copy as virt_lines; snacks places
+  formula images on the hidden real rows, so formulas in wide tables stay raw.
+  The user chose neat wide tables over formulas there (2026-12-10).
 - **CP mode** (`lua/cp/`, Space c p; user guide: nvim/CHEATSHEET.md §9) is
   own code modelled on CP Editor (rules read from its source at commit
   2a89e75: settings.json defaults, Checker.cpp, mainwindow.cpp onRunFinished;
@@ -826,6 +837,18 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-10** — Markdown formulas showed as raw `$...$` in a notes file
+  (user screenshot): (1) `$P$` on the line below the cursor. snacks bug: its
+  cursor-line reveal reads extmarks up to `{ to, -1 }`, one line too far
+  (upstream main and 2.32.0 unchanged). Reproduced headless (cursor 18 → line
+  19 raw, cursor 20 → line 21 raw); new fix_cursor_line_range wrapper; after:
+  only the cursor line(s) raw, display math and Visual ranges correct, no
+  messages. (2) Formulas inside a wide table: render-markdown hides the real
+  rows and draws a wrapped copy, and snacks' images sit on the hidden rows.
+  Asked the user: keep neat wide tables, formulas there stay raw (documented,
+  no change). Files: lua/plugins/markdown.lua, nvim/CHEATSHEET.md,
+  MAINTENANCE.md §2.7, §4.2b.
 
 - **2026-12-10** — Motrix added (user request): AUR `motrix` 2.5.2 = upstream's
   latest (motrix-bin is flagged out of date). PKGBUILD [5e05652] read: source

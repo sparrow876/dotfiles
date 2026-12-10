@@ -84,6 +84,10 @@ rest stays drawn. Images in the file (`![](pic.png)`) show too. The first time
 a formula appears it takes a moment (it's typeset with pdflatex, then cached).
 This cheat sheet (`Space ?`) is drawn too.
 
+Formulas in a table wider than the window stay as text. Such a table is
+redrawn with its cells wrapped onto extra lines, and formula images can't go
+on those drawn lines.
+
 In the Telescope finder: type to filter, `Ctrl + j/k` or arrows to move,
 Enter to open, `Esc` to close.
 

@@ -25,6 +25,37 @@ local function toggle_drawn()
   end
 end
 
+-- snacks bug (2.31.x, still in 2.32.0): on every cursor move it shows the
+-- source of the formulas on the cursor line, but the line range it asks for
+-- ends one line too far, so the formulas on the line BELOW the cursor went raw
+-- too. For that step only, drop the images that don't touch the cursor
+-- line(s). Harmless once snacks fixes it (snacks.image.inline, internal:
+-- re-check after updating snacks).
+local function fix_cursor_line_range()
+  local Inline = require("snacks.image.inline")
+  if Inline._rice_conceal then return end
+  Inline._rice_conceal = Inline.conceal
+  local get = Inline.get
+  function Inline:conceal()
+    local ns = Snacks.image.placement.ns
+    self.get = function(s, from, to) -- from/to: 1-based lines
+      local ret = get(s, from, to)
+      for id, p in pairs(ret) do
+        local touches = false
+        for _, eid in ipairs(p.eids or {}) do
+          local m = vim.api.nvim_buf_get_extmark_by_id(s.buf, ns, eid, { details = true })
+          if m[1] and m[1] <= to - 1 and (m[3].end_row or m[1]) >= from - 1 then touches = true end
+        end
+        if not touches then ret[id] = nil end
+      end
+      return ret
+    end
+    local ok, err = pcall(Inline._rice_conceal, self)
+    self.get = nil
+    if not ok then error(err, 0) end
+  end
+end
+
 return {
   -- The drawing: render-markdown.nvim. Pure Lua via Treesitter (markdown +
   -- markdown_inline parsers); no external programs, no network. Colours come
@@ -105,6 +136,10 @@ return {
         },
       },
     },
+    config = function(_, opts)
+      require("snacks").setup(opts)
+      fix_cursor_line_range()
+    end,
     init = function()
       -- .tex files: mark them as already handled so snacks skips them
       vim.api.nvim_create_autocmd("FileType", {
