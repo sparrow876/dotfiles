@@ -519,6 +519,19 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 - Games run on the RTX 3050 only with `prime-run` in the Steam launch options
   (`prime-run gamemoderun mangohud %command%`); env vars go before `prime-run`.
+- MangoHud frame cap (MangoHud.conf `fps_limit=120,0`, `early`, Shift_L+F1):
+  vkcube with ANY fps_limit on the Intel iGPU often aborts on exit ("free():
+  double free detected in tcache 2", 4/5 runs; MangoHud 0.8.4, upstream #1973
+  open); on the RTX 3050 3/3 clean, and games always run there. Test it
+  without touching the screen: `mangohud vkcube --c 600 --present_mode 1` in
+  special:x silent takes ≥ 5 s capped, ~0.6 s uncapped. Per-game MangoHud
+  files (`wine-<exe>.conf`) REPLACE MangoHud.conf (first file found wins,
+  src/config.cpp), so per-game options must repeat the whole look.
+- Stutter bursts with OK fps: check CPU thermal throttling first:
+  /sys/devices/system/cpu/cpu*/thermal_throttle/{core,package}_throttle_total_time_ms
+  (ms since boot; readable without root). RAPL limits under performance
+  profile: PL1 45 W (56 s), PL2 115 W. hp hwmon has pwm1_enable (2 = auto;
+  root-only, like the intel-rapl constraint files).
 - MangoHud's `gpu_name` line shows the GPU the app really uses; `pci_dev=0000:01:00.0`
   limits the stat rows to the RTX 3050 (two GPUs otherwise: GPU0/GPU1).
 - Testing: `vkcube` picks the discrete GPU by itself (use `--gpu_number 0` for
@@ -837,6 +850,26 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-10** — ACC "randomly insanely stuttery for a few seconds" while
+  the fps looked decent (user report). Not an update. Cause: CPU thermal
+  throttling: since boot (3 days, ~2–3 h of gaming that day) package throttle
+  time ~4,300,000 ms (~72 min, ~1 M events) on every core; core 0 alone
+  ~62 min. ACC ran uncapped (menuSettings.json customGraphicOptions.frameLimit
+  0) with Hyprland tearing; HP performance profile = PL1 45 W / PL2 115 W.
+  Ruled out for the 21:17–21:31 session: NVIDIA Xid / kernel errors, timers
+  (snapper ran before), memory (ACC peak 4.3 G, no PSI stalls), split-lock
+  (GameMode sets split_lock_mitigate 0), GameMode core pinning (not applied to
+  ACC). Asked the user (frame cap / fans to max while gaming / lower CPU power
+  limit while gaming): chose the frame cap, 120 fps. Fix: MangoHud.conf
+  fps_limit=120,0 + fps_limit_method=early + toggle Shift_L+F1 +
+  show_fps_limit. Verified: vkcube 600 frames ≥ 5.7 s capped vs 0.6 s
+  uncapped; Intel exit crash found (§4.3b, upstream #1973), NVIDIA clean.
+  Not yet verified in ACC: compare the throttle counters after the next
+  session; if ACC already runs below 120 fps the cap can't help, then offer a
+  lower cap or the fan / power-limit options again. Files:
+  mangohud/.config/MangoHud/MangoHud.conf, system/GAMING.md §4, §6, ACC,
+  MAINTENANCE.md §4.3b.
 
 - **2026-12-10** — Markdown formulas showed as raw `$...$` in a notes file
   (user screenshot): (1) `$P$` on the line below the cursor. snacks bug: its

@@ -81,9 +81,14 @@ the boost).
 Top-left, compact, in the Blue Ice colours.
 Shows: GPU name, GPU load + temperature, CPU load + temperature, VRAM in use,
 FPS (red < 30, yellow < 60), frame time + frame-time graph (a flat line = smooth;
-spikes = stutters).
+spikes = stutters), and the frame cap in force.
 
 - **Left Shift + F12** shows / hides it.
+- **Frame cap: 120 fps** for every game started with `mangohud` (since
+  2026-12-10). **Left Shift + F1** switches between 120 and unlimited, e.g. to
+  compare. (If F1 does something else on this keyboard, e.g. a media action,
+  hold Fn too.) Why: uncapped, the CPU and GPU run flat out and the CPU
+  overheats, and that shows up as seconds of stutter (§6).
 - Config: `mangohud/.config/MangoHud/MangoHud.conf` (plain file, edit it
   directly).
 - Only the RTX 3050's stats are shown (`pci_dev`), the name line still tells
@@ -152,6 +157,16 @@ quits) or gamepadtester.com.
   MAINTENANCE §4.3b).
 - Stutter the first minutes of a new game is usually shaders compiling; Steam's
   *Shader Pre-Caching* (Settings → Downloads) is on by default, leave it on.
+- **Stutter for a few seconds at a time while the fps still looks fine** is
+  usually heat: the CPU reaches 100 °C and throttles hard (2026-12-10, ACC). It
+  shares one cooler with the RTX 3050, and HP's "performance" profile lets
+  it draw 45 W (115 W bursts). Check: note
+  `cat /sys/devices/system/cpu/cpu0/thermal_throttle/package_throttle_total_time_ms`
+  before and after playing; the difference is milliseconds spent throttled.
+  Countermeasures: the 120 fps cap (§4); a lower cap (edit `fps_limit` in
+  MangoHud.conf); not on a soft surface, vents free. Not set up, but possible
+  (ask): fans at full speed while gaming, or lower CPU power limits while
+  gaming (each needs one root step).
 - gamescope (a mini compositor some games like) is installed but not used by
   default; only if a per-game note says so.
 
@@ -185,6 +200,8 @@ the recommended Proton version and launch options here.
   open Proton issue needs a workaround (ValveSoftware/Proton #1420).
 - Launch options: just the standard line, nothing game-specific:
   `prime-run gamemoderun mangohud %command%`
+- Its own frame limit is off (`frameLimit 0`); MangoHud's 120 fps cap applies
+  instead (§4): ACC uncapped overheated the CPU = stutter bursts (§6).
 - Still to do: LAN server (ports + ufw rule from your subnet only, ROOT-STEPS §7;
   `serverList.json` fallback) and controller setup in ACC's settings.
 
