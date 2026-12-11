@@ -133,6 +133,7 @@ rustup update                 # update Rust to the newest stable version
 | `..` / `...` | go up one / two folders |
 | `dots` | `cd ~/dotfiles` |
 | `update` | update the whole system safely (below) |
+| `iisc-vpn` | IISc VPN: sets it up the first time, then connects / disconnects (`iisc-vpn status`; details: system/APPS.md) |
 
 ### `update`: keeping the system up to date
 

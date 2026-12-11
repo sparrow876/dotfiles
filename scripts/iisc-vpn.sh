@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# IISc VPN (Sophos SSL VPN = OpenVPN) through NetworkManager, set up as in IISc
+# DIGITS' "Linux: OpenVPN on NetworkManager" guide: only IISc's internal
+# networks (10.0.0.0/8, 172.16.0.0/16) go through the VPN, everything else
+# stays on your own connection. For use from OUTSIDE the campus network.
+#   iisc-vpn                 set up (first time), then connect / disconnect
+#   iisc-vpn setup [file]    (re)import the .ovpn file from the IISc portal
+#   iisc-vpn up | down | status
+# Your config file comes from https://login.iisc.ac.in → Single sign-on →
+# VPN configuration → SSL VPN configuration → the first "Download for Windows,
+# macOS, Linux" (sslvpn-<you>@iisc.ac.in-client-config.ovpn). It holds your
+# personal VPN key: it never goes into this repo (.gitignore: *.ovpn).
+# Password: asked by nmcli itself (hidden) on the first connect; NetworkManager
+# keeps it in its own root-only connection file. This script never sees it.
+# DNS: this laptop has no systemd-resolved, so while connected NetworkManager
+# puts IISc's DNS server first in /etc/resolv.conf: all name lookups go to IISc
+# then (the guide's IISc-only "~iisc.ac.in" domains need systemd-resolved).
+# No sudo needed (NetworkManager lets the wheel group add connections).
+set -uo pipefail
+
+name=IISc-VPN
+tmp=""
+trap '[[ -n $tmp ]] && rm -rf -- "$tmp"' EXIT
+portal=https://login.iisc.ac.in
+b=$'\e[1m'; dim=$'\e[2m'; off=$'\e[0m'; yellow=$'\e[33m'; red=$'\e[31m'; green=$'\e[32m'
+say()  { printf '%s\n' "$*"; }
+ok()   { printf '%s✓%s %s\n' "$green" "$off" "$*"; }
+warn() { printf '%s!%s %s\n' "$yellow" "$off" "$*"; }
+die()  { printf '%s✗%s %s\n' "$red" "$off" "$*"; exit 1; }
+ask()  { local a; read -r -p "$1 [y/N] " a; [[ ${a,,} == y || ${a,,} == yes ]]; }
+
+exists() { nmcli -g NAME connection show | grep -qxF -- "$name"; }
+active() { nmcli -g NAME connection show --active | grep -qxF -- "$name"; }
+newest_ovpn() {
+  find "$HOME/Downloads" -maxdepth 1 -type f -iname 'sslvpn-*.ovpn' -printf '%T@ %p\n' 2>/dev/null \
+    | sort -rn | head -1 | cut -d' ' -f2-
+}
+
+setup() {
+  local file=${1:-} user guess out
+  if [[ -z $file ]]; then
+    file=$(newest_ovpn)
+    if [[ -z $file ]]; then
+      say "${b}First download your VPN config file${off} (needs your IISc login):"
+      say "  $portal → Single sign-on → VPN configuration → SSL VPN configuration"
+      say "  → the first \"Download for Windows, macOS, Linux\". It lands in ~/Downloads."
+      if ask "Open the portal in the browser now?"; then xdg-open "$portal" >/dev/null 2>&1 & fi
+      read -r -p "Press Enter once it's downloaded. " _
+      file=$(newest_ovpn)
+      [[ -n $file ]] || die "No sslvpn-*.ovpn in ~/Downloads. Run 'iisc-vpn setup <file>' with its path."
+    fi
+  fi
+  file=${file/#\~/$HOME}
+  [[ -f $file ]] || die "No such file: $file"
+  grep -qE '^[[:space:]]*remote[[:space:]]' "$file" || die "$file doesn't look like an OpenVPN config."
+  say "Config: ${dim}${file/#$HOME/~}${off}"
+
+  if exists; then
+    ask "A saved \"$name\" exists. Replace it?" || { say "Kept the existing one."; return 0; }
+    active && nmcli connection down id "$name" >/dev/null 2>&1
+    nmcli connection delete id "$name" >/dev/null || die "Couldn't remove the old connection."
+  fi
+
+  # NetworkManager can't import "route remote_host 255.255.255.255 net_gateway"
+  # (guide step 4): comment it out in a private temporary copy. The copy's name
+  # becomes the connection's name. NetworkManager stores the certificates and
+  # key from the file in ~/.cert/nm-openvpn/.
+  tmp=$(mktemp -d) || die "Couldn't create a temporary folder."
+  sed 's/^route remote_host 255.255.255.255 net_gateway/;&/' "$file" > "$tmp/$name.ovpn"
+  out=$(nmcli connection import type openvpn file "$tmp/$name.ovpn" 2>&1) || die "Import failed: $out"
+  rm -rf -- "$tmp"; tmp=""
+
+  # Username = your IISc email; the file name normally contains it
+  guess=$(basename "$file" | sed -nE 's/^sslvpn-(.+@.+)-client-config\.ovpn$/\1/p')
+  read -r -p "IISc email (name@iisc.ac.in)${guess:+ [Enter = $guess]}: " user
+  [[ -z $user ]] && user=$guess
+  [[ -n $user ]] || { nmcli connection delete id "$name" >/dev/null 2>&1; die "No username given; nothing was saved."; }
+
+  # Guide steps 7–8, plus: not started automatically, and no IPv6 default
+  # route through the VPN either. password-flags=0: NetworkManager stores the
+  # password (asked on the first connect) instead of asking every time.
+  nmcli connection modify id "$name" connection.autoconnect no \
+    +vpn.data "username=$user" +vpn.data password-flags=0 \
+    ipv4.never-default yes +ipv4.routes 10.0.0.0/8 +ipv4.routes 172.16.0.0/16 \
+    ipv4.dns-search "~iisc.ac.in,~iisc.in,~iisc.ernet.in,~10.in-addr.arpa,~16.172.in-addr.arpa" \
+    ipv6.never-default yes >/dev/null \
+    || { nmcli connection delete id "$name" >/dev/null 2>&1; die "NetworkManager refused the settings; nothing was saved."; }
+  nmcli -g vpn.data connection show id "$name" | grep -qE 'connection-type ?= ?password' \
+    || warn "This config doesn't ask for a username/password (unexpected for IISc); connecting may still work."
+  ok "Saved \"$name\" (only IISc addresses go through it; connect with: iisc-vpn)."
+
+  if ask "Delete the downloaded file? It holds your VPN key, and NetworkManager has its own copy now."; then
+    rm -f -- "$file" && ok "Deleted ${file/#$HOME/~}."
+  fi
+  ask "Connect now?" && up
+  return 0
+}
+
+up() {
+  exists || die "Not set up yet: run 'iisc-vpn setup'."
+  active && { ok "Already connected."; status; return 0; }
+  if nmcli -t -f TYPE,NAME connection show --active | grep -qiE '^wireguard:|proton'; then
+    warn "Another VPN (ProtonVPN?) is connected. Disconnect it first: its kill switch can block this one."
+    ask "Try anyway?" || return 1
+  fi
+  local start; start=$(date '+%F %T')
+  say "Connecting… ${dim}(the first time nmcli asks for your IISc email password)${off}"
+  if nmcli --ask --wait 60 connection up id "$name"; then
+    ok "Connected."
+    # whether NetworkManager kept the password (the value itself is never shown)
+    if nmcli -s -g vpn.secrets connection show id "$name" 2>/dev/null | grep -q 'password'; then
+      say "${dim}Password saved: next time it won't ask.${off}"
+    else
+      say "${dim}NetworkManager didn't keep the password: it will ask each time.${off}"
+    fi
+    status
+  else
+    warn "Couldn't connect. What the VPN client logged:"
+    journalctl -t nm-openvpn --since "$start" --no-pager -o cat 2>/dev/null \
+      | grep -iE 'auth|tls|error|fail|cipher|resolv|timeout|refused' | tail -8 | sed 's/^/    /'
+    say "  AUTH_FAILED = wrong email or password. On campus? This VPN is for outside the campus network."
+    say "  Ask Claude to look: it can read these logs (your password isn't in them)."
+    return 1
+  fi
+}
+
+down() {
+  active || { say "Not connected."; return 0; }
+  nmcli connection down id "$name" >/dev/null && ok "Disconnected."
+}
+
+status() {
+  if ! exists; then say "Not set up (run: iisc-vpn setup)."; return 0; fi
+  if active; then
+    ok "$name connected: $(nmcli -g IP4.ADDRESS connection show id "$name" | head -1)"
+    if getent hosts sap.iisc.ac.in >/dev/null 2>&1; then
+      say "${dim}IISc names resolve (sap.iisc.ac.in).${off}"
+    else
+      warn "IISc names don't resolve yet (sap.iisc.ac.in)."
+    fi
+  else
+    say "$name: not connected."
+  fi
+}
+
+case ${1:-} in
+  setup)  shift; setup "${1:-}" ;;
+  up)     up ;;
+  down)   down ;;
+  status) status ;;
+  "")     if ! exists; then setup; elif active; then down; else up; fi ;;
+  *)      sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

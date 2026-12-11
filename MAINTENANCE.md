@@ -490,6 +490,22 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   `nmcli connection modify iiscwlan 802-1x.domain-suffix-match <name>`.
 - Diagnose a failed connection: `journalctl -u NetworkManager -u wpa_supplicant
   --since -10min` (no passwords in these logs).
+- IISc VPN (`scripts/iisc-vpn.sh`, alias `iisc-vpn`; user guide system/APPS.md):
+  Sophos SSL VPN = OpenVPN (AES-256-GCM, fine with OpenVPN 2.7), imported from
+  the user's portal .ovpn via `nmcli connection import type openvpn` (no
+  --offline support for import; `modify` works offline: test settings with
+  `nmcli --offline connection add ... | nmcli --offline connection modify ...`).
+  The DIGITS guide's steps: comment out `route remote_host 255.255.255.255
+  net_gateway`, ipv4.never-default, routes 10.0.0.0/8 + 172.16.0.0/16,
+  dns-search ~iisc.ac.in,~iisc.in,~iisc.ernet.in,~10.in-addr.arpa,
+  ~16.172.in-addr.arpa (+ ours: ipv6.never-default, autoconnect no,
+  password-flags=0). Password: `nmcli --ask connection up` prompts (nmcli is
+  the secret agent for that call); the script then checks whether NM kept it
+  (counts, never prints). No systemd-resolved here (resolv.conf is a plain
+  file, NM dns=default): the ~domains are ignored and the VPN's DNS server goes
+  first in resolv.conf = all lookups via IISc while connected. IISc-only DNS =
+  enable systemd-resolved (root step; ask first). Inline certs/key → NM copies
+  them to ~/.cert/nm-openvpn/; *.ovpn is in .gitignore.
 
 ### 4.3 GPU / NVIDIA
 
@@ -850,6 +866,18 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-11** — IISc VPN (user request). DIGITS' VPN page links per-OS PDF
+  guides: Sophos SSL VPN, OpenVPN-based; Linux via NetworkManager OpenVPN
+  plugin with split routing + split DNS, username/password = IISc email.
+  New scripts/iisc-vpn.sh (setup / up / down / status; no-arg = set up, then
+  toggle) + alias `iisc-vpn`; *.ovpn in .gitignore. Tested: nmcli settings
+  offline on a dummy connection, script's read-only paths (status, usage,
+  non-config rejection, email from file name). Not yet tested: import of the
+  real file and connecting (needs the user's portal download, off campus);
+  whether NM keeps the password given via `nmcli --ask`. Files:
+  scripts/iisc-vpn.sh, zsh/.config/zsh/aliases.zsh, .gitignore,
+  system/APPS.md, zsh/SHELL-CHEATSHEET.md, README.md, MAINTENANCE.md §4.2c.
 
 - **2026-12-10** — ACC "randomly insanely stuttery for a few seconds" while
   the fps looked decent (user report). Not an update. Cause: CPU thermal

@@ -23,3 +23,6 @@ alias dots='cd ~/dotfiles'
 
 # System update with Arch news, snapshots and checks (scripts/update.sh)
 alias update='~/dotfiles/scripts/update.sh'
+
+# IISc VPN: first run sets it up, then connects / disconnects (scripts/iisc-vpn.sh)
+alias iisc-vpn='~/dotfiles/scripts/iisc-vpn.sh'

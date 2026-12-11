@@ -119,3 +119,37 @@ autostarted). Phone and laptop must be on the same network; the firewall allows
 port 53317 (TCP + UDP) **only from the local subnet** you added in ROOT-STEPS §7.
 On a different network (e.g. home Wi-Fi), add that subnet the same way.
 The window floats centered (Hyprland rule).
+
+## IISc VPN (Sophos SSL VPN / OpenVPN)
+
+For reaching IISc-internal sites and services from **outside** the campus
+network. Set up as in IISc DIGITS' guide "Linux: OpenVPN on NetworkManager"
+(digits.iisc.ac.in → *Instruction on how to download and connect VPN*), with
+the same split routing: only IISc's internal networks (10.0.0.0/8,
+172.16.0.0/16) go through the VPN; YouTube, Steam etc. stay on your own
+connection. Packages: `openvpn`, `networkmanager-openvpn` (already installed).
+
+1. Download your personal config file: <https://login.iisc.ac.in> →
+   **Single sign-on** → **VPN configuration → SSL VPN configuration** → the
+   first **Download for Windows, macOS, Linux**
+   (`sslvpn-<you>@iisc.ac.in-client-config.ovpn`, lands in ~/Downloads).
+2. In a terminal: **`iisc-vpn`**. It imports the file as the connection
+   `IISc-VPN`, asks your IISc email (suggests the one in the file name), offers
+   to delete the downloaded file (it holds your personal VPN key;
+   NetworkManager keeps its own copy in `~/.cert/nm-openvpn/`), and connects.
+   The first connect asks your **IISc email password** (typed hidden, asked by
+   NetworkManager's own tool); NetworkManager stores it in its root-only
+   connection file, so later connects don't ask.
+3. Afterwards **`iisc-vpn`** connects / disconnects; `iisc-vpn status` shows
+   the state and whether IISc names resolve. It never starts by itself.
+
+Notes:
+- **DNS:** this laptop doesn't run systemd-resolved, so while connected *all*
+  name lookups go to IISc's DNS server (the guide's "IISc names only" DNS
+  setting needs systemd-resolved). Your traffic itself still doesn't go
+  through the VPN. Ask Claude if you want IISc-only DNS (one root step).
+- **ProtonVPN:** disconnect it first; its kill switch can block this VPN.
+- `AUTH_FAILED` = wrong email or password. The script prints the VPN client's
+  log lines on failure (no password in them).
+- Re-download and run `iisc-vpn setup` if IISc issues a new config file.
+- Problems on IISc's side: IISc network support (contact on the DIGITS VPN page).

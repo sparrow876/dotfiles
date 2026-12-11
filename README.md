@@ -92,7 +92,7 @@ config lives in this repo and is linked into place with GNU Stow.
 - `lockdir` / `unlockdir` to password-protect a folder (GnuPG AES-256),
   `view-all-images` (a folder and its subfolders in one image grid),
   `ccmonitor` (live Claude Code usage and limits), `update` (safe system
-  updates, below).
+  updates, below), `iisc-vpn` (IISc's VPN, only IISc traffic through it).
 
 **Neovim**
 - Nord, LSP, Telescope, Treesitter, completion, file tree, git signs, lazygit.
