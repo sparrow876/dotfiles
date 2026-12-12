@@ -215,6 +215,7 @@ python-pytorch-cuda  # PyTorch with CUDA (pulls cuda + cudnn; Blender's Cycles u
 blender              # 3D suite; Cycles renders on the RTX 3050 (CUDA / OptiX)
 gtk4-layer-shell     # yours (2026-11-11): GTK4 panels/overlays library; nothing in this repo needs it
 chromium             # only for web apps (Outlook, Teams fallback)
+obsidian             # yours (2026-12-12): default app for .md files (typesets the LaTeX formulas)
 proton-vpn-gtk-app
 rclone
 fuse3

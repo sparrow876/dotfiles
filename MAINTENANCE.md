@@ -241,14 +241,14 @@ private one (§4.2b).
    - **neovim**, or plugins after `:Lazy update`: headless start with no
      messages; render-markdown + snacks internals still there
      (`require("snacks.image.doc").find`, the `snacks_image_attached` guard in
-     snacks/image/doc.lua, `Snacks.image.terminal.size().cell_height`,
-     `require("snacks.image.inline")` conceal/get(from, to)); CP mode
-     headless test on port 10099 (§4.2b); clangd attaches to a .cpp.
+     snacks/image/doc.lua); CP mode headless test on port 10099 (§4.2b);
+     clangd attaches to a .cpp.
    - **bat**: a new version can't read the old cache ("binary caches … not
      compatible", and `cat` is bat): `bat cache --build`.
-   - **kitty / imagemagick / ghostscript / texlive-***: formula conversion
-     (snacks' math template → pdflatex → magick args in markdown.lua) still
-     yields whole-cell PNGs; kitty opacity remote control (§4.2b).
+   - **kitty**: opacity remote control (§4.2b); a `![](pic.png)` still
+     shows in a Markdown file.
+   - **obsidian**: `gio mime text/markdown` still says obsidian.desktop (the
+     package's .desktop file must keep `text/markdown` in MimeType).
    - **steam / proton / mangohud / gamemode**: GAMING.md notes; ask the user
      to launch a game when needed.
    - **zen-browser-bin**: if `/usr/share/applications/zen.desktop` gained or
@@ -412,34 +412,29 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   `:checkhealth` warns about that, expected.
 - Markdown live preview (lua/plugins/markdown.lua): render-markdown.nvim with
   `render_modes = true` (drawn in every mode; its anti_conceal keeps only the
-  cursor line raw) + snacks.nvim with ONLY `image` enabled for formulas
-  (pdflatex + magick → PNG in ~/.cache/nvim/snacks/image, shown with kitty
-  Unicode placeholders; made at 4× and shrunk by 4×4 averaging (Lanczos /
-  -unsharp ring = halo), padded to whole cells, tagged 96 dpi × snacks' cell
-  scale × 1.03 (float-rounding margin), in \small, so kitty shows them 1:1 — kitty's own scaling looks jagged (down) or blurred (up);
-  snacks caches PNGs by formula, so clear the cache after changing this; needs the `latex` parser, used only for Markdown's
-  injected math). snacks attaches to every language that has an images.scm
-  query, latex included; .tex buffers are skipped by setting
-  `vim.b.snacks_image_attached = true` on FileType tex (snacks' own guard,
-  internal: re-check after a snacks update). `:checkhealth snacks` outside
-  kitty reports "terminal does not support the kitty graphics protocol"
-  (expected headless); `mmdc` (Mermaid) and the web-language parsers are
-  missing on purpose. snacks can run curl/wget for `![](https://...)` images.
+  cursor line raw) + snacks.nvim with ONLY `image` enabled, for pictures
+  (`![](a.png)`, image files; ImageMagick converts, cached in
+  ~/.cache/nvim/snacks/image, shown with kitty Unicode placeholders).
+  LaTeX formulas are NOT drawn (removed 2026-12-12 at the user's request:
+  Obsidian is the default app for .md and typesets them): snacks
+  `math.enabled = false`, render-markdown `latex.enabled = false`. The
+  `latex` Treesitter parser stays only to colour formulas typed in Markdown
+  (vimtex highlights .tex itself). snacks attaches to every language that
+  has an images.scm query, latex included; .tex buffers are skipped by
+  setting `vim.b.snacks_image_attached = true` on FileType tex (snacks' own
+  guard, internal: re-check after a snacks update). `:checkhealth snacks`
+  outside kitty reports "terminal does not support the kitty graphics
+  protocol" (expected headless); `mmdc` (Mermaid) and the web-language
+  parsers are missing on purpose. snacks can run curl/wget for
+  `![](https://...)` images.
   Space m (toggle_drawn in markdown.lua) = render-markdown set(not get()) +
   a wrapper around snacks.image.doc.find that returns no matches while raw,
   then fires snacks' own BufWinEnter autocmd (group snacks.image.inline.<buf>)
   so it re-scans and closes the images (it deletes placements it no longer
   finds). Internal API: re-check after a snacks update.
-  fix_cursor_line_range (markdown.lua config): snacks' Inline:conceal shows
-  the source of formulas on the cursor line(s) via Inline:get(from, to), whose
-  extmark range ends at `{ to, -1 }` (0-based row `to` = the NEXT line), so
-  the line below the cursor went raw too (2.31.x, still in 2.32.0). The
-  wrapper drops placements whose extmarks don't touch rows from-1..to-1, for
-  that call only; it stays correct if upstream fixes the range.
-  Wide tables: render-markdown's pipe_table wrap hides rows wider than the
-  window (conceal_lines) and draws a wrapped copy as virt_lines; snacks places
-  formula images on the hidden real rows, so formulas in wide tables stay raw.
-  The user chose neat wide tables over formulas there (2026-12-10).
+  If formulas ever come back: git history before 2026-12-12 has the tuned
+  magick args (whole-cell, 1:1 PNGs) and the fix for snacks' cursor-line
+  range bug (Inline:get(from, to) ends one line too far, 2.31–2.32).
 - **CP mode** (`lua/cp/`, Space c p; user guide: nvim/CHEATSHEET.md §9) is
   own code modelled on CP Editor (rules read from its source at commit
   2a89e75: settings.json defaults, Checker.cpp, mainwindow.cpp onRunFinished;
@@ -715,7 +710,15 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 - Default apps live in `xdg/.config/hyprland-mimeapps.list` (read before
   `mimeapps.list` because XDG_CURRENT_DESKTOP=Hyprland). Apps rewrite
   `~/.config/mimeapps.list` and would break a stowed symlink, so that file stays
-  user-owned. Check with `gio mime <type>`.
+  user-owned. Check with `gio mime <type>`. On Hyprland `xdg-open` guesses a
+  file's type from its content (libmagic: a .md is `text/plain`), while GIO
+  (Nautilus, `gio open`) goes by the name (`text/markdown`); our scripts open
+  files with `gio open` so both agree (scripts/find-file.sh).
+- Obsidian (default for `text/markdown`, 2026-12-12): with no vault yet it
+  only shows its start screen and ignores the file; once any vault exists a
+  .md from anywhere opens typeset, without writing files next to it.
+  Native Wayland (electron43). Its settings live in ~/.config/obsidian (not
+  in this repo: it holds vault paths).
 - Qt: qt5ct/qt6ct, Fusion + `qt/.config/qt*ct/colors/rice.conf` (Blue Ice);
   `scripts/qt-config.sh` writes `qt*ct.conf` (absolute path → not committed) on
   install (`./install.sh --only qt`). Kvantum Manager always draws in Kvantum's own style,
@@ -891,6 +894,19 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-12** — Markdown formulas: Neovim no longer typesets LaTeX in
+  .md files (user request: Obsidian does that now) and Obsidian is the
+  default app for .md. snacks `math.enabled = false`; removed the tuned
+  magick args and the cursor-line range fix (both only for formulas;
+  recoverable from git); pictures in Markdown still show. Default:
+  `text/markdown=obsidian.desktop`. find-file.sh opens with `gio open`
+  instead of xdg-open, which called .md files text/plain and would have
+  kept them in Neovim. Tested: headless nvim (formula skipped, picture
+  found, no messages), `gio mime text/markdown`, Obsidian in a scratch
+  config (no vault: start screen only; with a vault: file outside it opens
+  typeset). Files: nvim/.config/nvim/lua/plugins/{markdown,treesitter}.lua,
+  nvim/CHEATSHEET.md, README.md, xdg/.config/hyprland-mimeapps.list,
+  scripts/find-file.sh, packages/pacman.txt (obsidian), MAINTENANCE.md.
 - **2026-12-12** — IISc VPN dropped again (user report) with the iPad VPN
   off: healthy 11:02–~11:13:50, then server silent → OpenVPN ping-restart
   11:15:52, 11:17:57, 11:20:00, each restarted session silent for exactly

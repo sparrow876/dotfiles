@@ -101,8 +101,9 @@ config lives in this repo and is linked into place with GNU Stow.
   way.
 - LaTeX with live preview in zathura (SyncTeX both ways), Rust with
   rust-analyzer and clippy, C/C++ with clangd. Markdown files are drawn in
-  place like Obsidian's live preview: headings, tables, code boxes and LaTeX
-  formulas as real images, only the cursor line raw (**Space m**: all raw).
+  place: headings, tables, code boxes and pictures, only the cursor line raw
+  (**Space m**: all raw). Formulas stay text; Obsidian, the default app for
+  `.md` files, typesets them.
 - **Competitive programming (C++)**: **Space c p** opens a CP Editor-style
   panel next to the code: Messages, test cases with AC / WA / TLE / RE
   verdicts, Input / Output / Expected. **Space r** compiles and runs every

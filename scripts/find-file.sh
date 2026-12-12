@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # File finder (ALT + SHIFT + F): every file in your home folder, most recently
 # changed first, fuzzy search in the shared rofi style.
-#   Enter          open it with its default app (zathura, qimgv, mpv, nvim, ...)
+#   Enter          open it with its default app (zathura, qimgv, mpv, Obsidian
+#                  for .md, nvim, ...)
 #   Shift + Enter  show it in Nautilus (folder opens with the file selected)
 # Skips hidden files/folders (fd's default), ~/GoogleDrive (a network mount:
 # listing it would download its index) and build/cache folders.
@@ -42,6 +43,9 @@ code=$?
 [[ -z $choice ]] && exit 0
 path="$HOME/$choice"
 case $code in
-  0)  exec xdg-open "$path" ;;
+  # gio, not xdg-open: on Hyprland xdg-open guesses the type from the
+  # content (libmagic), which calls a .md file text/plain; gio goes by the
+  # name like Nautilus, so both pick the same app
+  0)  exec gio open "$path" ;;
   10) exec nautilus --select "$path" ;;
 esac

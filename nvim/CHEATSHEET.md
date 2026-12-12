@@ -74,19 +74,15 @@ The current mode is shown at the bottom left of the status line.
 | `Ctrl + h/j/k/l` | move between splits |
 | `Ctrl + arrows` | resize the split |
 | `Ctrl + \` | floating terminal (press again to hide it, it keeps running) |
-| `Space m` | Markdown files: drawn (headings, tables, code boxes, formulas, pictures) or all raw text |
+| `Space m` | Markdown files: drawn (headings, tables, code boxes, pictures) or all raw text |
 
-**Markdown** (`.md`) files open drawn, like Obsidian's live preview: headings
-get coloured bars, tables real borders, code blocks boxes, and **LaTeX formulas**
-(`$x^2$`, `$$...$$`) show as real typeset images. Only the line the cursor is
-on shows its raw text, also while typing, so you edit it normally while the
-rest stays drawn. Images in the file (`![](pic.png)`) show too. The first time
-a formula appears it takes a moment (it's typeset with pdflatex, then cached).
-This cheat sheet (`Space ?`) is drawn too.
-
-Formulas in a table wider than the window stay as text. Such a table is
-redrawn with its cells wrapped onto extra lines, and formula images can't go
-on those drawn lines.
+**Markdown** (`.md`) files open drawn: headings get coloured bars, tables real
+borders, code blocks boxes, and images in the file (`![](pic.png)`) show.
+Only the line the cursor is on shows its raw text, also while typing, so you
+edit it normally while the rest stays drawn. This cheat sheet (`Space ?`) is
+drawn too. **LaTeX formulas** (`$x^2$`, `$$...$$`) stay as the text you typed,
+in colour. To see them typeset, open the file in **Obsidian**, which is what a
+double-click on a `.md` file opens.
 
 In the Telescope finder: type to filter, `Ctrl + j/k` or arrows to move,
 Enter to open, `Esc` to close.

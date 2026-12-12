@@ -42,7 +42,6 @@ image/x-icon=qimgv.desktop
 image/x-tga=qimgv.desktop
 # nvim-kitty.desktop
 text/plain=nvim-kitty.desktop
-text/markdown=nvim-kitty.desktop
 text/x-shellscript=nvim-kitty.desktop
 application/x-shellscript=nvim-kitty.desktop
 text/x-python=nvim-kitty.desktop
@@ -61,6 +60,8 @@ text/x-java=nvim-kitty.desktop
 text/x-lua=nvim-kitty.desktop
 text/x-tex=nvim-kitty.desktop
 text/csv=nvim-kitty.desktop
+# obsidian.desktop (formulas typeset; Neovim stays under right-click > Open With)
+text/markdown=obsidian.desktop
 # zen.desktop
 x-scheme-handler/http=zen.desktop
 x-scheme-handler/https=zen.desktop
