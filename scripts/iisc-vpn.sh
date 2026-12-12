@@ -4,6 +4,7 @@
 # networks (10.0.0.0/8, 172.16.0.0/16) go through the VPN, everything else
 # stays on your own connection. For use from OUTSIDE the campus network.
 #   iisc-vpn                 set up (first time), then connect / disconnect
+#                            (a dead tunnel is reconnected, not disconnected)
 #   iisc-vpn setup [file]    (re)import the .ovpn file from the IISc portal
 #   iisc-vpn up | down | status
 # Your config file comes from https://login.iisc.ac.in → Single sign-on →
@@ -31,6 +32,15 @@ ask()  { local a; read -r -p "$1 [y/N] " a; [[ ${a,,} == y || ${a,,} == yes ]]; 
 
 exists() { nmcli -g NAME connection show | grep -qxF -- "$name"; }
 active() { nmcli -g NAME connection show --active | grep -qxF -- "$name"; }
+# Active but dead: when OpenVPN restarts by itself (server silent for 2 min,
+# Wi-Fi blip) and IISc hands out a new address, it re-creates tun0 and
+# NetworkManager keeps configuring the old, deleted device (old upstream
+# NetworkManager-openvpn bug). It then still says "connected" while nothing
+# goes through. Check that the address NetworkManager reports really exists.
+tunnel_ok() {
+  local addr; addr=$(nmcli -g IP4.ADDRESS connection show id "$name" 2>/dev/null | head -1)
+  [[ -n $addr ]] && ip -4 -o addr show | grep -qF "inet $addr "
+}
 newest_ovpn() {
   find "$HOME/Downloads" -maxdepth 1 -type f -iname 'sslvpn-*.ovpn' -printf '%T@ %p\n' 2>/dev/null \
     | sort -rn | head -1 | cut -d' ' -f2-
@@ -98,7 +108,11 @@ setup() {
 
 up() {
   exists || die "Not set up yet: run 'iisc-vpn setup'."
-  active && { ok "Already connected."; status; return 0; }
+  if active; then
+    tunnel_ok && { ok "Already connected."; status; return 0; }
+    warn "Connected on paper, but the tunnel is dead (the VPN restarted by itself). Reconnecting."
+    nmcli connection down id "$name" >/dev/null 2>&1
+  fi
   if nmcli -t -f TYPE,NAME connection show --active | grep -qiE '^wireguard:|proton'; then
     warn "Another VPN (ProtonVPN?) is connected. Disconnect it first: its kill switch can block this one."
     ask "Try anyway?" || return 1
@@ -131,7 +145,9 @@ down() {
 
 status() {
   if ! exists; then say "Not set up (run: iisc-vpn setup)."; return 0; fi
-  if active; then
+  if active && ! tunnel_ok; then
+    warn "$name says connected, but the tunnel is dead. Fix: iisc-vpn up"
+  elif active; then
     ok "$name connected: $(nmcli -g IP4.ADDRESS connection show id "$name" | head -1)"
     if getent hosts sap.iisc.ac.in >/dev/null 2>&1; then
       say "${dim}IISc names resolve (sap.iisc.ac.in).${off}"
@@ -148,6 +164,6 @@ case ${1:-} in
   up)     up ;;
   down)   down ;;
   status) status ;;
-  "")     if ! exists; then setup; elif active; then down; else up; fi ;;
+  "")     if ! exists; then setup; elif active && tunnel_ok; then down; else up; fi ;;
   *)      sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

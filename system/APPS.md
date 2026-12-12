@@ -149,6 +149,15 @@ Notes:
   setting needs systemd-resolved). Your traffic itself still doesn't go
   through the VPN. Ask Claude if you want IISc-only DNS (one root step).
 - **ProtonVPN:** disconnect it first; its kill switch can block this VPN.
+- **One device at a time.** IISc's server keeps one session per account: the
+  same IISc VPN on the iPad/phone at the same time (also an app that
+  reconnects on its own) makes the two kick each other off every few
+  minutes. After a crash or reboot the old session may linger on IISc's
+  side for a few minutes (`AUTH_FAILED`, short drops); it settles by itself.
+- **Dropped?** `iisc-vpn status` says whether the tunnel really works.
+  `iisc-vpn` (or `iisc-vpn up`) reconnects a dead tunnel cleanly. (When the
+  VPN restarts by itself, e.g. after a Wi-Fi blip, NetworkManager can show it
+  as connected while nothing goes through; that's an old NetworkManager bug.)
 - `AUTH_FAILED` = wrong email or password. The script prints the VPN client's
   log lines on failure (no password in them).
 - Re-download and run `iisc-vpn setup` if IISc issues a new config file.

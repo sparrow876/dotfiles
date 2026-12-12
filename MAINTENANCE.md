@@ -506,6 +506,19 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   first in resolv.conf = all lookups via IISc while connected. IISc-only DNS =
   enable systemd-resolved (root step; ask first). Inline certs/key → NM copies
   them to ~/.cert/nm-openvpn/; *.ovpn is in .gitignore.
+  Server: UDP 14.139.128.19:15823 (login.iisc.ac.in), pushes ping-restart
+  120 (no ping keys in vpn.data), routes 10.0.0.0/8 + 172.16.0.0/12, DNS
+  10.16.25.13/.15, pool 172.23.32.0/19. Gotchas: (1) after an OpenVPN
+  ping-restart the server gives a NEW address → "Pulled options changed on
+  restart" → tun0 deleted + re-created, NM keeps configuring the old ifindex
+  ("do-add-ip4-address … Device not found", "unable to configure IPv4
+  route"): connection "activated", tun0 DOWN, no routes = dead. Old upstream
+  NM-openvpn behaviour (Red Hat 1760253, OpenVPN #203); workarounds need root
+  (pre-created tun). iisc-vpn.sh `tunnel_ok` (NM's IP4.ADDRESS exists on an
+  interface) → `up` / no-arg / status reconnect cleanly. (2) One session per
+  account: overlapping sessions (iPad, or a stale session after a reboot
+  without exit-notify) → server goes silent soon after connect, transient
+  AUTH_FAILED with the right password.
 
 ### 4.3 GPU / NVIDIA
 
@@ -866,6 +879,21 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-12** — IISc VPN "keeps dropping" (user report; first use since
+  setup, password saved fine). Log: OpenVPN "Inactivity timeout
+  (--ping-restart)" 10:42 (Wi-Fi reconnect), 10:50, 10:56, 10:58: server
+  silent 120 s soon after each connect, new tunnel address each time; after
+  each restart tun0 stayed DOWN with no routes while NM said activated
+  (NM-openvpn keeps configuring the deleted tun device: §4.2c). AUTH_FAILED
+  10:30/10:33 with the stored password. No UFW blocks from the server. Most
+  likely overlapping sessions (iPad has the profile, "off"; or the stale
+  pre-reboot session from ~10:32). Clean down/up at 11:02 → 7 min watch
+  (DNS + TCP 443 to an IISc host every 15 s) all OK, no restart. Fix:
+  iisc-vpn.sh detects the dead state (`tunnel_ok`) and reconnects; APPS.md:
+  one device at a time. Offered if it recurs: a watcher that reconnects
+  automatically. Files: scripts/iisc-vpn.sh, system/APPS.md, MAINTENANCE.md
+  §4.2c.
 
 - **2026-12-11** — IISc VPN (user request). DIGITS' VPN page links per-OS PDF
   guides: Sophos SSL VPN, OpenVPN-based; Linux via NetworkManager OpenVPN
