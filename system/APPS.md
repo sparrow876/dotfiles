@@ -154,10 +154,17 @@ Notes:
   reconnects on its own) makes the two kick each other off every few
   minutes. After a crash or reboot the old session may linger on IISc's
   side for a few minutes (`AUTH_FAILED`, short drops); it settles by itself.
-- **Dropped?** `iisc-vpn status` says whether the tunnel really works.
-  `iisc-vpn` (or `iisc-vpn up`) reconnects a dead tunnel cleanly. (When the
-  VPN restarts by itself, e.g. after a Wi-Fi blip, NetworkManager can show it
-  as connected while nothing goes through; that's an old NetworkManager bug.)
+- **Drops are handled by a watcher.** IISc's server sometimes stops
+  answering a working session after a few minutes, and the VPN can't recover
+  from that by itself. While the VPN is on, a small watcher (user service
+  `iisc-vpn-watch`, started by `iisc-vpn`) checks the tunnel every 10 s and
+  reconnects cleanly within ~20 s; you get a low-priority notification
+  "IISc VPN reconnected". Connections open through the VPN at that moment
+  (SSH etc.) break and need reopening; web pages just reload. After 5
+  reconnects that don't hold it gives up and tells you.
+- `iisc-vpn status` shows whether the tunnel really works and whether the
+  watcher is on; `iisc-vpn` / `iisc-vpn up` reconnects a dead tunnel by hand.
+  Watcher log: `journalctl --user -u iisc-vpn-watch`.
 - `AUTH_FAILED` = wrong email or password. The script prints the VPN client's
   log lines on failure (no password in them).
 - Re-download and run `iisc-vpn setup` if IISc issues a new config file.

@@ -518,7 +518,18 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   interface) → `up` / no-arg / status reconnect cleanly. (2) One session per
   account: overlapping sessions (iPad, or a stale session after a reboot
   without exit-notify) → server goes silent soon after connect, transient
-  AUTH_FAILED with the right password.
+  AUTH_FAILED with the right password. (3) An OpenVPN in-process restart
+  (ping-restart) NEVER recovers: the new session gets zero packets, 120 s
+  later it restarts again, forever (IISc keeps the old session: no
+  exit-notify on ping-restart). An NM down/up (SIGTERM → exit-notify) always
+  worked. Hence scripts/iisc-vpn-watch.sh (user service iisc-vpn-watch,
+  started by `iisc-vpn up`, stopped by `down`, exits when the VPN is off):
+  every 10 s `tunnel_ok` + TCP connect to a pushed DNS server (IP4.DNS, port
+  53) through tun0; 2 misses or tun0 lost → down/up; notify-send on
+  reconnect; gives up after 5 reconnects without 2 healthy minutes, or 3
+  failed `up`s. Why the server first goes silent (after 3–11 min) is unknown:
+  needs OpenVPN --verb 4 (NM's VPN_PLUGIN log level; root) to see the pushed
+  ping options and what stops.
 
 ### 4.3 GPU / NVIDIA
 
@@ -879,6 +890,20 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-12** — IISc VPN dropped again (user report) with the iPad VPN
+  off: healthy 11:02–~11:13:50, then server silent → OpenVPN ping-restart
+  11:15:52, 11:17:57, 11:20:00, each restarted session silent for exactly
+  120 s (new address each time, tun0 lost to the NM bug). A clean NM
+  down/up at 11:21:58 worked at once (TCP to IISc DNS 10.16.25.15:53 via
+  tun0 in ~134 ms). Root cause of the first silence: not visible at this
+  log level, on IISc's side or the path. Fix (offered earlier, now done):
+  watcher that reconnects cleanly within ~20 s (§4.2c (3)). Tested with fake
+  reconnects against the live VPN state (healthy: no action; dead: reconnect
+  after 2 misses, gives up after 5; failing reconnect: 3 tries then stop);
+  then started for real via `iisc-vpn up`. Files: scripts/iisc-vpn-watch.sh,
+  systemd/.config/systemd/user/iisc-vpn-watch.service, scripts/iisc-vpn.sh,
+  system/APPS.md, MAINTENANCE.md §4.2c.
 
 - **2026-12-12** — IISc VPN "keeps dropping" (user report; first use since
   setup, password saved fine). Log: OpenVPN "Inactivity timeout

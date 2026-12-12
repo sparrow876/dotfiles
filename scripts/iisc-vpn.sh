@@ -106,10 +106,14 @@ setup() {
   return 0
 }
 
+# The watcher (scripts/iisc-vpn-watch.sh, user service iisc-vpn-watch):
+# while connected it reconnects cleanly within ~20 s when the tunnel dies.
+watch_on() { systemctl --user start iisc-vpn-watch.service 2>/dev/null || warn "Couldn't start the watcher."; }
+
 up() {
   exists || die "Not set up yet: run 'iisc-vpn setup'."
   if active; then
-    tunnel_ok && { ok "Already connected."; status; return 0; }
+    tunnel_ok && { ok "Already connected."; watch_on; status; return 0; }
     warn "Connected on paper, but the tunnel is dead (the VPN restarted by itself). Reconnecting."
     nmcli connection down id "$name" >/dev/null 2>&1
   fi
@@ -121,6 +125,7 @@ up() {
   say "Connecting… ${dim}(the first time nmcli asks for your IISc email password)${off}"
   if nmcli --ask --wait 60 connection up id "$name"; then
     ok "Connected."
+    watch_on
     # whether NetworkManager kept the password (the value itself is never shown)
     if nmcli -s -g vpn.secrets connection show id "$name" 2>/dev/null | grep -q 'password'; then
       say "${dim}Password saved: next time it won't ask.${off}"
@@ -139,6 +144,8 @@ up() {
 }
 
 down() {
+  # the watcher first, or it would reconnect
+  systemctl --user stop iisc-vpn-watch.service 2>/dev/null
   active || { say "Not connected."; return 0; }
   nmcli connection down id "$name" >/dev/null && ok "Disconnected."
 }
@@ -149,6 +156,11 @@ status() {
     warn "$name says connected, but the tunnel is dead. Fix: iisc-vpn up"
   elif active; then
     ok "$name connected: $(nmcli -g IP4.ADDRESS connection show id "$name" | head -1)"
+    if systemctl --user is-active --quiet iisc-vpn-watch.service; then
+      say "${dim}Watcher on: reconnects by itself if the tunnel dies.${off}"
+    else
+      warn "Watcher off (it reconnects if the tunnel dies). Start it: iisc-vpn up"
+    fi
     if getent hosts sap.iisc.ac.in >/dev/null 2>&1; then
       say "${dim}IISc names resolve (sap.iisc.ac.in).${off}"
     else

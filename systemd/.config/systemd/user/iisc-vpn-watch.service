@@ -1,0 +1,8 @@
+# Keeps the IISc VPN working while it's on: reconnects cleanly when the tunnel
+# dies (scripts/iisc-vpn-watch.sh). Started by `iisc-vpn up`, stopped by
+# `iisc-vpn down`; not enabled. Log: journalctl --user -u iisc-vpn-watch
+[Unit]
+Description=IISc VPN watcher (clean reconnect when the tunnel dies)
+
+[Service]
+ExecStart=%h/dotfiles/scripts/iisc-vpn-watch.sh
