@@ -901,6 +901,14 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-14** — Claude Desktop's VM folder `~/.config/Claude/vm_bundles`
+  is now its own subvolume, so home snapshots skip it (its 10 GB rootfs.img
+  is rewritten whenever the VM runs). Done with Claude Desktop + its qemu
+  VM fully quit: mv → `btrfs subvolume create` → `cp -a --reflink=always`
+  → cmp of every file → rm old; kept mode 700 (folder sits next to the
+  login data). Added to system/root-steps/1.5-home-subvolumes.sh and
+  ROOT-STEPS §1.5. Gotcha: `pgrep -f '<path>'` matches the checking shell's
+  own command line; use `pgrep -x claude-desktop` / `pgrep qemu-system-x86`.
 - **2026-12-14** — Deleted ALL snapper snapshots at the user's request
   (large files had been captured): home 541–654 (15 timeline) and root
   155–164 (5 pre/post pairs), `snapper -c <cfg> delete --sync` as the user
@@ -911,7 +919,7 @@ root cause, fix, files.
   rootfs.img` (10 GB, rewritten whenever its VM runs), which every hourly
   home snapshot can pin. Folders outside home snapshots (nested
   subvolumes): ~/Downloads, ~/Games, ~/.cache, ~/.local/share/Steam,
-  ~/Videos/Recordings. Find them: `find ~ -maxdepth 4 -type d -inum 256`.
+  ~/Videos/Recordings (+ ~/.config/Claude/vm_bundles, entry above). Find them: `find ~ -maxdepth 4 -type d -inum 256`.
 - **2026-12-14** — Nautilus showed no files after emptying the trash (user
   report). Not after an update (nautilus 51.2 / gvfs 1.62.0 / glib2 2.90.2
   since 2026-12-06). gvfsd-trash + gvfsd-recent timed out on a call every

@@ -102,6 +102,8 @@ mksubvol ~/.cache                  # also holds the rclone (Google Drive) cache 
 mksubvol ~/Downloads
 mksubvol ~/Videos/Recordings
 mksubvol ~/.local/share/Steam      # Steam + its default game library; do this BEFORE installing Steam
+mksubvol ~/.config/Claude/vm_bundles && chmod 700 ~/.config/Claude ~/.config/Claude/vm_bundles
+                                   # Claude Desktop's VM disks (10 GB, rewritten while its VM runs); quit Claude Desktop first
 ```
 The Google Drive mount (`~/GoogleDrive`) is a FUSE mount; btrfs never snapshots other
 mounts, so it needs nothing. If you later add a second Steam library folder, run

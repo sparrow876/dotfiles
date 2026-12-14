@@ -49,6 +49,11 @@ mksubvol "$HOME/.cache"               # also holds the Google Drive (rclone) cac
 mksubvol "$HOME/Downloads"
 mksubvol "$HOME/Videos/Recordings"
 mksubvol "$HOME/.local/share/Steam"   # Steam + its default library; before installing Steam
+# Claude Desktop's VM disks (rootfs.img 10 GB, rewritten whenever its VM runs,
+# so every hourly snapshot pinned another copy). Claude Desktop must be quit.
+# ~/.config/Claude holds your login: keep it private (mkdir -p makes it 755).
+mksubvol "$HOME/.config/Claude/vm_bundles"
+chmod 700 "$HOME/.config/Claude" "$HOME/.config/Claude/vm_bundles"
 
 echo
 echo "Done. You can log back into the desktop."
