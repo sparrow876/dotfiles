@@ -714,6 +714,13 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   file's type from its content (libmagic: a .md is `text/plain`), while GIO
   (Nautilus, `gio open`) goes by the name (`text/markdown`); our scripts open
   files with `gio open` so both agree (scripts/find-file.sh).
+- Nautilus showing empty folders right after Empty Trash (2026-12-14,
+  nautilus 51.2, gvfs 1.62.0): gvfsd-trash and gvfsd-recent logged
+  `Error: Timeout was reached` every 25 s for ~2.5 min and `gio list
+  recent://` took 26 s; it cleared by itself, files untouched. Check:
+  `journalctl --user | grep "Timeout was reached"`. If it doesn't clear:
+  close Nautilus, `pkill -f 'gvfsd-(trash|recent)'` (gvfsd respawns them
+  on demand), reopen.
 - Obsidian (default for `text/markdown`, 2026-12-12): with no vault yet it
   only shows its start screen and ignores the file; once any vault exists a
   .md from anywhere opens typeset, without writing files next to it.
@@ -894,6 +901,14 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-14** — Nautilus showed no files after emptying the trash (user
+  report). Not after an update (nautilus 51.2 / gvfs 1.62.0 / glib2 2.90.2
+  since 2026-12-06). gvfsd-trash + gvfsd-recent timed out on a call every
+  25 s from 17:07:15 to 17:09:20 (nothing on the session bus from them, so
+  a direct client connection, most likely the busy Nautilus window), then
+  recovered on their own. Files intact, trash empty, all gvfs listings
+  instant afterwards; a fresh Nautilus window shows files. No change made;
+  recovery steps added to §4.7.
 - **2026-12-12** — Markdown formulas: Neovim no longer typesets LaTeX in
   .md files (user request: Obsidian does that now) and Obsidian is the
   default app for .md. snacks `math.enabled = false`; removed the tuned
