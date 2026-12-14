@@ -721,6 +721,12 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   `journalctl --user | grep "Timeout was reached"`. If it doesn't clear:
   close Nautilus, `pkill -f 'gvfsd-(trash|recent)'` (gvfsd respawns them
   on demand), reopen.
+- Electron/Chromium secret storage: they use the Secret Service (GNOME
+  Keyring) only on desktops they recognise via XDG_CURRENT_DESKTOP (GNOME,
+  KDE, Xfce, ...); on Hyprland they fall back to "basic" (fixed key). Fix
+  per app with `--password-store=gnome-libsecret`. Claude Desktop: its
+  launcher reads `~/.config/claude-desktop-flags.conf` (electron/ package);
+  check with `tr '\0' ' ' < /proc/$(pgrep -xo claude-desktop)/cmdline`.
 - Obsidian (default for `text/markdown`, 2026-12-12): with no vault yet it
   only shows its start screen and ignores the file; once any vault exists a
   .md from anywhere opens typeset, without writing files next to it.
@@ -901,6 +907,15 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-14** — Claude Desktop (19.9903.1) warned at start: SSH
+  passwords and environment variables not saved, extension secrets not
+  encrypted. Root cause: Electron picks its secret store from
+  XDG_CURRENT_DESKTOP and uses "basic" on Hyprland. Fix: new stow package
+  electron/ with `.config/claude-desktop-flags.conf` =
+  `--password-store=gnome-libsecret` (the /usr/bin/claude-desktop launcher
+  reads it on every start; dry-run of the launcher shows the flag). Takes
+  effect after quitting Claude Desktop once. Files: electron/, install.sh
+  (stow list), MAINTENANCE.md §4.7.
 - **2026-12-14** — Claude Desktop's VM folder `~/.config/Claude/vm_bundles`
   is now its own subvolume, so home snapshots skip it (its 10 GB rootfs.img
   is rewritten whenever the VM runs). Done with Claude Desktop + its qemu

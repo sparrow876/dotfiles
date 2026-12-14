@@ -57,7 +57,13 @@ allow third-party clients (you chose it knowing that).
 `claude-desktop` repackages **Anthropic's official .deb** (downloaded from
 downloads.claude.ai, checksum-pinned). It also installs QEMU + OVMF (a few
 hundred MB) for the app's "Cowork" feature, which runs tasks in a small VM.
-- Extra launch flags: `~/.config/claude-desktop-flags.conf`.
+- Extra launch flags: `~/.config/claude-desktop-flags.conf` (in this repo:
+  `electron/`). It holds `--password-store=gnome-libsecret`, so Claude keeps
+  its secrets (SSH passwords, environment variables, extension secrets) in
+  GNOME Keyring; without it Claude warns at start, because Electron doesn't
+  recognise Hyprland and falls back to unencrypted storage.
+- The Cowork VM's disks (`~/.config/Claude/vm_bundles`) are their own btrfs
+  subvolume, so home snapshots skip them.
 - Sign-in data stays in `~/.config/Claude` (app-owned, never in this repo).
 
 ## Testing checklist (step 17)

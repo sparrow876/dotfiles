@@ -48,6 +48,7 @@ STOW_PACKAGES=(
   makepkg     # ~/.config/pacman/makepkg.conf: no -debug packages from AUR builds
   pipewire    # pipewire-pulse: newly connected speakers/headphones become the output
   clangd      # C/C++ language server settings (C files: no C++ standard flag)
+  electron    # flags files for Electron apps (Claude Desktop: keyring for its secrets)
 )
 
 # Third-party code, cloned at a pinned commit. Nothing here is executed.
