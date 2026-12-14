@@ -1,0 +1,15 @@
+# Antigravity launcher override (from /usr/share/applications/antigravity.desktop,
+# antigravity 2.40.0). Only change: --password-store=gnome-libsecret, so its
+# sign-in is kept in GNOME Keyring (Electron falls back to unencrypted "basic"
+# storage on Hyprland, and /usr/bin/antigravity reads no flags file). If the
+# system file changes after an update, regenerate (MAINTENANCE §4.7).
+[Desktop Entry]
+Name=Antigravity
+Comment=Experience liftoff
+GenericName=Agentic Platform
+Exec=/usr/bin/antigravity --password-store=gnome-libsecret %U
+Icon=antigravity
+Type=Application
+StartupNotify=false
+StartupWMClass=Antigravity
+Categories=Development;Utility;

@@ -48,7 +48,7 @@ STOW_PACKAGES=(
   makepkg     # ~/.config/pacman/makepkg.conf: no -debug packages from AUR builds
   pipewire    # pipewire-pulse: newly connected speakers/headphones become the output
   clangd      # C/C++ language server settings (C files: no C++ standard flag)
-  electron    # flags files for Electron apps (Claude Desktop: keyring for its secrets)
+  electron    # Electron/Chromium flags: keep app logins in GNOME Keyring (Claude, Obsidian, Vesktop, Chromium, Teams)
 )
 
 # Third-party code, cloned at a pinned commit. Nothing here is executed.
@@ -71,7 +71,8 @@ SHARED_DIRS=(".config/systemd" ".config/environment.d" ".local" ".config/autosta
 NO_FOLD_DIRS=(".config/gtk-3.0" ".config/gtk-4.0" ".config/systemd/user" ".config/systemd/user/mpd.service.d" ".config/systemd/user/mpdris2-rs.service.d" ".config/environment.d" ".local/share/applications"
               ".config/qt5ct" ".config/qt6ct" ".config/qt5ct/colors" ".config/qt6ct/colors"
               ".config/vesktop" ".config/vesktop/themes" ".local/bin"
-              ".config/pipewire" ".config/pipewire/pipewire-pulse.conf.d")
+              ".config/pipewire" ".config/pipewire/pipewire-pulse.conf.d"
+              ".config/teams-for-linux")   # holds the Teams login: only config.json is ours
 # ---------------------------------------------------------------------------
 
 c_blue=$'\e[38;2;127;179;255m'; c_warn=$'\e[38;2;242;198;109m'; c_err=$'\e[38;2;239;111;122m'; c_off=$'\e[0m'

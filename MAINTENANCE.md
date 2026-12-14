@@ -253,6 +253,8 @@ private one (§4.2b).
      to launch a game when needed.
    - **zen-browser-bin**: if `/usr/share/applications/zen.desktop` gained or
      changed actions, regenerate our override (§4.3).
+   - **antigravity**: if `/usr/share/applications/antigravity.desktop`
+     changed, regenerate our override (§4.7, keyring flag).
 3. Update the §1 version table (and system/SYSTEM-PROFILE.md when kernel,
    glibc, NVIDIA/CUDA, Mesa, Qt/GTK or a language runtime changed), then add a
    dated "Post-update check" entry in §9: versions, what was checked, what
@@ -723,10 +725,23 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   on demand), reopen.
 - Electron/Chromium secret storage: they use the Secret Service (GNOME
   Keyring) only on desktops they recognise via XDG_CURRENT_DESKTOP (GNOME,
-  KDE, Xfce, ...); on Hyprland they fall back to "basic" (fixed key). Fix
-  per app with `--password-store=gnome-libsecret`. Claude Desktop: its
-  launcher reads `~/.config/claude-desktop-flags.conf` (electron/ package);
-  check with `tr '\0' ' ' < /proc/$(pgrep -xo claude-desktop)/cmdline`.
+  KDE, Xfce, ...); on Hyprland they fall back to "basic" (fixed "peanuts"
+  key = plain text in effect). Every such app gets
+  `--password-store=gnome-libsecret`, each through what its launcher reads:
+  | App | Where |
+  |---|---|
+  | Claude Desktop | `~/.config/claude-desktop-flags.conf` (/usr/bin/claude-desktop) |
+  | Obsidian, Motrix (Arch electronNN), Vesktop | `~/.config/electron-flags.conf` (ignored by electronNN if an `electronNN-flags.conf` exists) |
+  | Chromium (Outlook, Teams fallback) | `~/.config/chromium-flags.conf` (chromium-launcher) |
+  | Teams | `~/.config/teams-for-linux/config.json` `performance.electronCLIFlags` (app.commandLine.appendSwitch); dir in NO_FOLD_DIRS, else install.sh would move the whole login folder to its backup |
+  | Antigravity | `applications/.../antigravity.desktop` override (its /usr/bin link reads no flags); regenerate if the system .desktop changes |
+  All but the .desktop live in the electron/ package. Switching basic →
+  libsecret keeps old data readable (v10 blobs use the fixed key in both
+  modes; new ones are v11 with the keyring key); the reverse would lose
+  data. A NEW Electron app: check its launcher for a flags file
+  (`grep -i flags /usr/bin/<app>`). Check a running app:
+  `tr '\0' ' ' < /proc/$(pgrep -xo <name>)/cmdline` (Teams appends the
+  switch at runtime, so it doesn't show there).
 - Obsidian (default for `text/markdown`, 2026-12-12): with no vault yet it
   only shows its start screen and ignores the file; once any vault exists a
   .md from anywhere opens typeset, without writing files next to it.
@@ -907,6 +922,17 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-14** — Same keyring fix for every other app built on Chrome's
+  engine (user approved): Obsidian, Motrix, Vesktop via
+  `electron/.config/electron-flags.conf`; Chromium (Outlook) via
+  `chromium-flags.conf`; Teams via `teams-for-linux/config.json`
+  (performance.electronCLIFlags; `.config/teams-for-linux` added to
+  NO_FOLD_DIRS so install.sh never moves the login folder); Antigravity via
+  a .desktop override. Verified: launcher dry runs (electron43/44, vesktop)
+  and a scratch headless Chromium show `--password-store=gnome-libsecret`;
+  Claude Desktop restarted with it. Teams/Antigravity verified only by
+  config (not running). Files: electron/, applications/antigravity.desktop,
+  install.sh, system/APPS.md, MAINTENANCE.md §2.7 §4.7.
 - **2026-12-14** — Claude Desktop (19.9903.1) warned at start: SSH
   passwords and environment variables not saved, extension secrets not
   encrypted. Root cause: Electron picks its secret store from

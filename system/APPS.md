@@ -13,6 +13,13 @@ the share dialog), mic + camera through PipeWire.
 Clicking one of their notifications brings the app forward; they can't steal
 focus or switch your workspace by themselves.
 
+**Logins are kept in GNOME Keyring.** Apps built on Chrome's engine (Teams,
+Vesktop, Claude, Chromium for Outlook, Obsidian, Antigravity, Motrix) only use
+the system keyring on desktops they recognise; on Hyprland they would fall
+back to "basic" storage, which is effectively plain text. Each one is told
+`--password-store=gnome-libsecret` (files in `electron/`, Antigravity through
+its launcher in `applications/`). Logins saved before the switch keep working.
+
 ## Microsoft Outlook (web app)
 
 No Linux app exists, so **Outlook** in the launcher is Outlook on the web in its
