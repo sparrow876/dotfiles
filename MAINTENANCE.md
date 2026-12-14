@@ -901,6 +901,17 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-14** — Deleted ALL snapper snapshots at the user's request
+  (large files had been captured): home 541–654 (15 timeline) and root
+  155–164 (5 pre/post pairs), `snapper -c <cfg> delete --sync` as the user
+  (ALLOW_GROUPS=wheel); freed 15.4 GB. Numbering continues (snapper keeps an
+  empty folder for the last number). Findings: snapshot-only big files were
+  a trashed 1.5 GB git pack and an old Claude Code VM binary; the main churn
+  is Claude Desktop's VM disk `~/.config/Claude/vm_bundles/claudevm.bundle/
+  rootfs.img` (10 GB, rewritten whenever its VM runs), which every hourly
+  home snapshot can pin. Folders outside home snapshots (nested
+  subvolumes): ~/Downloads, ~/Games, ~/.cache, ~/.local/share/Steam,
+  ~/Videos/Recordings. Find them: `find ~ -maxdepth 4 -type d -inum 256`.
 - **2026-12-14** — Nautilus showed no files after emptying the trash (user
   report). Not after an update (nautilus 51.2 / gvfs 1.62.0 / glib2 2.90.2
   since 2026-12-06). gvfsd-trash + gvfsd-recent timed out on a call every
