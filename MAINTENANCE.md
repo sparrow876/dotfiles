@@ -413,8 +413,11 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 - blink.cmp uses the Lua fuzzy matcher (no prebuilt binary download);
   `:checkhealth` warns about that, expected.
 - Markdown live preview (lua/plugins/markdown.lua): render-markdown.nvim with
-  `render_modes = true` (drawn in every mode; its anti_conceal keeps only the
-  cursor line raw) + snacks.nvim with ONLY `image` enabled, for pictures
+  `render_modes = true` (drawn in every mode; its anti_conceal keeps the
+  cursor line raw in Insert/Visual only: `anti_conceal.disabled_modes =
+  { "n" }` + `win_options.concealcursor.rendered = "n"`, so Neovim's own
+  conceal and snacks' inline pictures, which follow 'concealcursor', also
+  stay on in Normal mode) + snacks.nvim with ONLY `image` enabled, for pictures
   (`![](a.png)`, image files; ImageMagick converts, cached in
   ~/.cache/nvim/snacks/image, shown with kitty Unicode placeholders).
   LaTeX formulas are NOT drawn (removed 2026-12-12 at the user's request:
@@ -921,6 +924,17 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-17** — Markdown in Neovim: the cursor line flipped back to raw
+  text while scrolling with j/k in Normal mode (user found it annoying).
+  Cause: render-markdown's anti_conceal (on in every mode) + its
+  concealcursor `''`. Fix: anti_conceal off in Normal mode only
+  (`disabled_modes = { "n" }`) and concealcursor `n` while drawn; Insert
+  and Visual still show the edited line raw. Verified headless with a
+  scratch state/cache: heading under the cursor keeps 3/3 render marks in
+  Normal mode (old config: 1/3), Insert mode still 1/3. Files:
+  nvim/.config/nvim/lua/plugins/markdown.lua, nvim/CHEATSHEET.md,
+  README.md, MAINTENANCE.md §4.2b.
 
 - **2026-12-14** — Same keyring fix for every other app built on Chrome's
   engine (user approved): Obsidian, Motrix, Vesktop via

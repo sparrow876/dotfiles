@@ -1,8 +1,9 @@
 -- Markdown "live preview": the file is drawn in place (headings with
 -- coloured bars, tables with real borders, boxed code blocks, check boxes,
--- bullets, pictures) in every mode, and only the line the cursor is on shows
--- its raw text for editing. LaTeX formulas stay plain text: Obsidian (the
--- default app for .md files) draws those.
+-- bullets, pictures) in every mode. In Normal mode the cursor line stays drawn
+-- too, so scrolling with j/k reads like a page; in Insert and Visual mode the
+-- line(s) being edited show their raw text. LaTeX formulas stay plain text:
+-- Obsidian (the default app for .md files) draws those.
 --   Space m   drawn / raw, for all Markdown files (also the Space ? sheet)
 
 -- Space m: render-markdown on/off, and the pictures with it.
@@ -39,9 +40,14 @@ return {
       { "<leader>m", toggle_drawn, desc = "Markdown: drawn / raw" },
     },
     opts = {
-      -- drawn in Normal, Insert, Visual, ... (default: Normal/command only);
-      -- anti_conceal (on by default) keeps the cursor line raw
+      -- drawn in Normal, Insert, Visual, ... (default: Normal/command only)
       render_modes = true,
+      -- anti_conceal shows the cursor line raw; not in Normal mode ("n"),
+      -- so moving through a file never flips lines back to code
+      anti_conceal = { disabled_modes = { "n" } },
+      -- Neovim's own hiding (link targets, ** and ` marks) must also stay on
+      -- the cursor line in Normal mode; snacks' pictures follow this too
+      win_options = { concealcursor = { rendered = "n" } },
       -- formulas stay as typed ($x^2$); this plugin's LaTeX mode would turn
       -- them into Unicode look-alikes
       latex = { enabled = false },

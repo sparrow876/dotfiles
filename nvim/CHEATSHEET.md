@@ -78,8 +78,9 @@ The current mode is shown at the bottom left of the status line.
 
 **Markdown** (`.md`) files open drawn: headings get coloured bars, tables real
 borders, code blocks boxes, and images in the file (`![](pic.png)`) show.
-Only the line the cursor is on shows its raw text, also while typing, so you
-edit it normally while the rest stays drawn. This cheat sheet (`Space ?`) is
+Moving through the file in Normal mode keeps every line drawn, the cursor's
+line too. Only in Insert mode (and Visual) does the line you're on show its
+raw text, so you edit it normally while the rest stays drawn. This cheat sheet (`Space ?`) is
 drawn too. **LaTeX formulas** (`$x^2$`, `$$...$$`) stay as the text you typed,
 in colour. To see them typeset, open the file in **Obsidian**, which is what a
 double-click on a `.md` file opens.
