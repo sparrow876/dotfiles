@@ -928,6 +928,17 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-17** — CP template: `pii` (= pair<long long, long long> via the
+  int define) and `vec<T>(sizes..., value)` for N-dimensional vectors, on
+  request (1914D's 4D dp took four nested vector<> lines). vec: 0 extra
+  args = vector<T>(n), 1 = vector<T>(n, T(v)), more = vector(n, vec<T>(...))
+  via CTAD; size_t sizes. Tested: template -Wall -Wextra clean;
+  static_asserts on pii and vec types (1–4 dims, pii/char elements);
+  values (-1e18, 3e9, empty sizes, copies independent); 1914D with
+  `auto dp = vec<int>(n, 2, 2, 2, 0);` matches its .ans and the original on
+  500 random inputs (scratch copies; ~/cp untouched). Files:
+  nvim/.config/nvim/templates/cp.cpp, nvim/CHEATSHEET.md §9.
+
 - **2026-12-17** — CP mode: completion off on request (Enter kept
   inserting the preselected suggestion). blink.cmp `completion.menu.
   auto_show` is now a function returning false while CP mode is on;

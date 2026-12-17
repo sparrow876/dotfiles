@@ -1,7 +1,15 @@
 #include <bits/stdc++.h>
 using namespace std;
 #define int long long
+using pii = pair<int, int>;
 constexpr long long MOD = 1e9 + 7;
+
+template <class T, class... A>
+auto vec(size_t n, A... a) {
+    if constexpr (sizeof...(a) == 0) return vector<T>(n);
+    else if constexpr (sizeof...(a) == 1) return vector<T>(n, T(a...));
+    else return vector(n, vec<T>(a...));
+}
 
 long long powmod(long long a, long long e, long long m) {
     a %= m;

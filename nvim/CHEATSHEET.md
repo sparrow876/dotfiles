@@ -244,7 +244,17 @@ opens it (your code and tests stay). A different problem that would get the same
 while CP mode is on.)
 
 **Template:** `~/dotfiles/nvim/.config/nvim/templates/cp.cpp`; the cursor
-starts where `/*cursor*/` is.
+starts where `/*cursor*/` is. Shortcuts in it (`int` is `long long` there):
+
+| Write | Means |
+|------|------|
+| `pii` | `pair<int, int>` |
+| `auto dp = vec<int>(n, 2, 2, 2, 0);` | n × 2 × 2 × 2 array, all 0. Sizes first, **start value last**; any number of sizes |
+| `auto g = vec<char>(h, w, '.');` | h × w grid of `.` |
+| `vec<int>(n)` | n zeros (like `vector<int>(n)`) |
+
+Careful: `vec<int>(n, m)` is n copies of m (like `vector<int>(n, m)`), not an
+n × m table; that's `vec<int>(n, m, 0)`.
 
 ## 10. Maintenance
 
