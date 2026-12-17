@@ -108,7 +108,8 @@ Errors show as coloured text at the end of the line and signs in the gutter.
 | `Space c f` | format the file (fix indentation/spacing); in Visual mode only the selected lines. C/C++ clang-format, LaTeX latexindent, Rust rustfmt (also on save), Python ruff |
 
 **Completion** pops up while typing: `Tab` / `Shift + Tab` move, `Enter` accepts,
-`Esc` closes it.
+`Esc` closes it. `Ctrl + Space` opens it by hand. In CP mode (section 9) it
+never pops up by itself, so `Enter` is always a new line there.
 
 **Auto-closing brackets:** typing `(` `[` `{` `"` adds the closing one; type the
 closing one anyway and the cursor just steps over it. `Backspace` on an empty
@@ -196,6 +197,10 @@ The three buttons in the Messages title (**Compile and Run**, **Run**,
 **Compile**) also work with the mouse. Move between the panel parts with
 `Ctrl + h/j/k/l` like any split. Type test data straight into **Input** and
 **Expected**; it's saved as you go.
+
+While CP mode is on, **completion doesn't pop up by itself**: `Enter` is
+always a new line. Press `Ctrl + Space` when you do want suggestions (then
+`Enter` picks one). It's back to normal when CP mode is off.
 
 **Verdicts** (CP Editor's rules): **AC** accepted (green), **WA** wrong answer
 (red), **TLE** still running at the time limit, so it was stopped (yellow),

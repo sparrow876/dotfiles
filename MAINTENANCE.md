@@ -449,7 +449,10 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   winbar `%@v:lua.CpPanelClick@` labels), judge.lua (vim.system + own timer
   kill for TLE, stdout counted for the 500k output limit, Lua checkers),
   tests.lua (A_k.in/.ans as real file buffers, filetype `cptest`,
-  `vim.b.completion = false`, written on InsertLeave/TextChanged; settings in
+  `vim.b.completion = false`, written on InsertLeave/TextChanged; in the
+  code buffer blink's menu doesn't auto-show while `require("cp").on`
+  (lsp.lua `completion.menu.auto_show`, read via package.loaded; Ctrl+Space
+  still shows it, and `accept` does nothing while the menu is hidden); settings in
   stdpath("state")/cp-problems.json), companion.lua (vim.uv TCP server on
   127.0.0.1:10045 only while on; libuv reports EADDRINUSE at listen()).
   Browser problems land in `M.root` (~/cp)/<site>/<contest>/ (problem_place()).
@@ -924,6 +927,18 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-17** — CP mode: completion off on request (Enter kept
+  inserting the preselected suggestion). blink.cmp `completion.menu.
+  auto_show` is now a function returning false while CP mode is on;
+  Ctrl+Space still opens the menu. Test buffers already had
+  `vim.b.completion = false`. Verified headless (scratch state/cache, only
+  the `on` flag set, no Companion listener): CP on → no popup, Enter = new
+  line, Ctrl+Space shows it; CP off → popup as before. Gotcha for such
+  tests: feeding `<CR>x<Esc>` in one nvim_feedkeys call garbles the result
+  (accept is vim.schedule'd); feed keys one step at a time. Files:
+  nvim/.config/nvim/lua/plugins/lsp.lua, nvim/CHEATSHEET.md §6 §9,
+  MAINTENANCE.md §4.2b.
 
 - **2026-12-17** — Markdown in Neovim: the cursor line flipped back to raw
   text while scrolling with j/k in Normal mode (user found it annoying).

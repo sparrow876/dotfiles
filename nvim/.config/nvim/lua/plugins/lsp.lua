@@ -64,7 +64,9 @@ return {
   },
 
   -- Completion popup while typing. Enter accepts, Tab / Shift+Tab move.
-  -- Pure-Lua matcher: no prebuilt binary is downloaded.
+  -- While CP mode is on (Space c p) it doesn't pop up by itself, so Enter is
+  -- always a new line; Ctrl+Space still opens it (Enter accepts only while
+  -- it's shown). Pure-Lua matcher: no prebuilt binary is downloaded.
   {
     "saghen/blink.cmp",
     version = "1.*",
@@ -75,7 +77,17 @@ return {
         ["<Tab>"] = { "select_next", "fallback" },
         ["<S-Tab>"] = { "select_prev", "fallback" },
       },
-      completion = { documentation = { auto_show = true }, menu = { border = "rounded" } },
+      completion = {
+        documentation = { auto_show = true },
+        menu = {
+          border = "rounded",
+          -- off while CP mode is on; package.loaded: don't load CP mode just to ask
+          auto_show = function()
+            local cp = package.loaded["cp"]
+            return not (cp and cp.on)
+          end,
+        },
+      },
       signature = { enabled = true },
       fuzzy = { implementation = "lua" },
       sources = { default = { "lsp", "path", "snippets", "buffer" } },
