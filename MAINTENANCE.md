@@ -23,27 +23,29 @@ Contents:
 Recorded 2026-11-09 (build complete, steps 1–21; per-game setup waits for the games);
 updated 2026-11-10 after the 82-package upgrade; kernel, NVIDIA, Mesa, rofi,
 kitty rows refreshed 2026-11-24; kernel, NVIDIA, Qt, PipeWire, kitty, rofi,
-gpu-screen-recorder, Neovim, MPD rows refreshed 2026-12-06 (187-package upgrade).
+gpu-screen-recorder, Neovim, MPD rows refreshed 2026-12-06 (187-package upgrade);
+kernel, Hyprland, NVIDIA, Mesa, WirePlumber, gpu-screen-recorder, gamescope,
+Neovim, MPD rows refreshed 2026-12-22.
 BIOS F.28, Intel ME 16.1.32.2418, SSD (Micron MTFDKBA512TFH) firmware HPS0043.
 After an update, compare with `pacman -Q <pkg>` and update this table.
 
 | Component | Version |
 |-----------|---------|
-| Kernel | linux 7.3.7-arch1-1 |
-| Hyprland | 0.57.2 (Lua config; package 0.57.2-2) |
+| Kernel | linux 7.3.9-arch1-1 |
+| Hyprland | 0.57.2 (Lua config; package 0.57.2-5) |
 | Quickshell | 0.3.2 (built against Qt 6.12.0; Qt is 6.12.1 since 2026-12-06, rebuild pending, §6) |
-| NVIDIA | nvidia-open 620.85.02-2 / nvidia-utils 620.85.02-1 (RTD3 works again) |
-| Mesa | 26.3.1 |
-| PipeWire / WirePlumber | 1.6.12 / 0.5.19 |
+| NVIDIA | nvidia-open 620.85.02-4 / nvidia-utils 620.85.02-1 (RTD3 works again) |
+| Mesa | 26.3.2 |
+| PipeWire / WirePlumber | 1.6.12 / 0.5.21 |
 | awww (ex-swww) | 0.12.1 |
 | hypridle | 0.1.8 |
 | rofi | 2.1.2 (native Wayland) |
 | kitty | 0.51.1 |
-| gpu-screen-recorder | 6.2.1 |
-| Steam / MangoHud / GameMode | 1.0.0.87 / 0.8.4 / 1.8.2 (gamescope 3.17.0) |
-| SDDM | 0.21.0 (X11 greeter) |
-| Neovim | 0.12.7 (plugins pinned in `nvim/.config/nvim/lazy-lock.json`) |
-| MPD / mpdris2-rs | 0.25.1 / 1.1.2 |
+| gpu-screen-recorder | 6.2.3 |
+| Steam / MangoHud / GameMode | 1.0.0.87 / 0.8.4 / 1.8.2 (gamescope 3.17.3) |
+| SDDM | 0.21.0 (X11 greeter; Xorg 26.1 since 2026-12-22) |
+| Neovim | 0.13.0 (plugins pinned in `nvim/.config/nvim/lazy-lock.json`) |
+| MPD / mpdris2-rs | 0.25.3 / 1.1.2 |
 | zathura | 2026.10.23 (+ pdf-mupdf) |
 | TeX Live | 2026 (basic, latexextra, fontsrecommended, binextra) |
 
@@ -253,8 +255,15 @@ private one (§4.2b).
      to launch a game when needed.
    - **zen-browser-bin**: if `/usr/share/applications/zen.desktop` gained or
      changed actions, regenerate our override (§4.3).
-   - **antigravity**: if `/usr/share/applications/antigravity.desktop`
-     changed, regenerate our override (§4.7, keyring flag).
+   - **antigravity**: our override must carry the same file name as the
+     package's entry (`pacman -Ql antigravity | grep desktop`: renamed
+     antigravity.desktop → antigravity-app.desktop in 2.42), and match its
+     content apart from Exec (§4.7, keyring flag).
+   - **zsh**: shells started before the upgrade can't load their modules
+     (/usr/lib/zsh/<old version> is deleted), so Tab completion and
+     autosuggestions break there; new shells are fine. Not a config problem:
+     `exec zsh` or a new window (update.sh says so). Test new shells in a
+     pty (§4.7: zsh/fzf pty tests).
 3. Update the §1 version table (and system/SYSTEM-PROFILE.md when kernel,
    glibc, NVIDIA/CUDA, Mesa, Qt/GTK or a language runtime changed), then add a
    dated "Post-update check" entry in §9: versions, what was checked, what
@@ -740,7 +749,7 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   | Obsidian, Motrix (Arch electronNN), Vesktop | `~/.config/electron-flags.conf` (ignored by electronNN if an `electronNN-flags.conf` exists) |
   | Chromium (Outlook, Teams fallback) | `~/.config/chromium-flags.conf` (chromium-launcher) |
   | Teams | `~/.config/teams-for-linux/config.json` `performance.electronCLIFlags` (app.commandLine.appendSwitch); dir in NO_FOLD_DIRS, else install.sh would move the whole login folder to its backup |
-  | Antigravity | `applications/.../antigravity.desktop` override (its /usr/bin link reads no flags); regenerate if the system .desktop changes |
+  | Antigravity | `applications/.../antigravity-app.desktop` override (its /usr/bin link reads no flags); same file name as the package's entry (renamed in 2.42), regenerate if it changes |
   All but the .desktop live in the electron/ package. Switching basic →
   libsecret keeps old data readable (v10 blobs use the fixed key in both
   modes; new ones are v11 with the keyring key); the reverse would lose
@@ -776,6 +785,13 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   the Qt helper wrote absolute-path configs into the repo (removed, now
   gitignored). After any stow change: `ls -la ~/.config | grep -- '->'` and
   check no-fold dirs are real directories.
+- zsh/fzf pty tests: `zsh -i -c` has no line editor, so Tab completion,
+  autosuggestions and fzf widgets need a real pty: python `pty.fork()` +
+  `zsh -i`, TERM=xterm-256color, KITTY_WINDOW_ID unset (no fastfetch). fzf
+  (0.76) asks the terminal for the cursor position (`\e[6n`) and bracketed
+  paste (`\e[?2004$p`) and waits: answer `\e[5;1R` and `\e[?2004;2$y`. Leave
+  with Ctrl+C, Ctrl+D (nothing reaches the history); don't print history
+  lines, check fzf's `N/M` counter. Feed keys one step at a time.
 
 ### 4.8 qylock
 
@@ -927,6 +943,49 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-22** — Post-update check (user: "i updated", "the terminal
+  autocomplete broke for sure"). 238 packages since the 12-06 check (12-14,
+  12-16, 12-22 14:33/14:43): linux 7.3.9, nvidia-open 620.85.02-4, Mesa
+  26.3.2, systemd 262.3, Hyprland 0.57.2-5 (+ hyprutils 0.14.5, hyprgraphics
+  0.8), xorg-server 21.1 → 26.1 + Xwayland 26.1, WirePlumber 0.5.21, Neovim
+  0.13.0, MPD 0.25.3, zsh 5.9.3, fzf 0.76, starship 1.28, lazygit 0.68,
+  gpu-screen-recorder 6.2.3, gamescope 3.17.3, Antigravity 2.42, Claude
+  Desktop, Zen, Teams, Vesktop, Motrix 2.7.1 (now electron44). Not rebooted
+  at check time (running 7.3.8; its modules are gone until reboot).
+  - Autocomplete: the kitty window started 14:18 still ran zsh 5.9.2, whose
+    /usr/lib/zsh/5.9.2 modules (zle, complist, zpty…) the upgrade deleted, so
+    Tab completion and autosuggestions failed there. New shells (5.9.3) pass
+    in a pty: Tab completion, grey suggestions, → accepts (both arrow
+    encodings), fzf Ctrl+R / Ctrl+T / `**` Tab with previews. Fix: `exec zsh`
+    or a new window; update.sh now says so after a zsh upgrade (WATCH entry
+    + "Next" hint, logic tested with sample package lists).
+  - Antigravity 2.42 renamed its entry to antigravity-app.desktop, so our
+    antigravity.desktop override no longer replaced it: two launcher entries,
+    the system one without the keyring flag. Renamed ours to match (restow
+    pruned the old link; one entry left, with the flag).
+  - OK: Hyprland --verify-config, configerrors empty, 81 binds; Neovim 0.13
+    headless (no messages, no deprecated functions, snacks internals present,
+    clangd attaches, CP mode on port 10099: 2/2 AC + Companion POST); starship
+    and fastfetch without warnings; lazygit 0.68 starts clean; zathura
+    plugin loads; launchers still read their keyring flags (claude-desktop,
+    electron44 for Motrix, vesktop, chromium; Teams asar has
+    electronCLIFlags); Zen .desktop actions unchanged; obsidian still the .md
+    default; audio defaults sane; UPower battery reads; tesseract eng.
+    clangd 23 logs "offsetEncoding … deprecated" (nvim-lspconfig's clangd
+    config sends it): harmless for now, watch on the next clangd major.
+  - reflector.service failed once (2026-12-21 11:34, no DNS, probably just
+    after resume); unrelated to the update, the weekly timer retries.
+  - Xorg 26.1 raises the video driver ABI 25.2 → 28.0. SDDM's Xorg loaded
+    nvidia_drv.so + modesetting last boot; NVIDIA's Xorg driver may now be
+    refused (ABI), which only matters for the dGPU; the greeter runs on the
+    iGPU with the built-in modesetting driver. Arch news has no
+    manual-intervention item. If the login screen fails: README "Login
+    screen broken". Still to see after the reboot: SDDM comes up, dGPU
+    runtime_status suspended + nvidia-smi on 7.3.9, MPD 0.25.3 keeps the
+    queue (state file backed up to .private/, 7 songs), Steam on Xwayland 26.
+  Files: applications/.local/share/applications/antigravity-app.desktop,
+  scripts/update.sh, MAINTENANCE.md §1 §2.7 §4.7, system/SYSTEM-PROFILE.md.
 
 - **2026-12-17** — CP template: `pii` (= pair<long long, long long> via the
   int define) and `vec<T>(sizes..., value)` for N-dimensional vectors, on

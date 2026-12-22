@@ -1,5 +1,6 @@
-# Antigravity launcher override (from /usr/share/applications/antigravity.desktop,
-# antigravity 2.40.0). Only change: --password-store=gnome-libsecret, so its
+# Antigravity launcher override (from /usr/share/applications/antigravity-app.desktop,
+# antigravity 2.42.0; named antigravity.desktop up to 2.41, and our file must
+# carry the same name to replace it). Only change: --password-store=gnome-libsecret, so its
 # sign-in is kept in GNOME Keyring (Electron falls back to unencrypted "basic"
 # storage on Hyprland, and /usr/bin/antigravity reads no flags file). If the
 # system file changes after an update, regenerate (MAINTENANCE §4.7).

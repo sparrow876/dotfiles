@@ -19,7 +19,7 @@ move with every update; if a version matters, ask the owner for
 - **Other:** Wi-Fi, Bluetooth, microphone. **No working webcam** (hardware fault).
 
 ## Operating system
-- Arch Linux (rolling), kernel **7.3.7**, glibc **2.44**, systemd 262,
+- Arch Linux (rolling), kernel **7.3.9**, glibc **2.44**, systemd 262,
   systemd-boot, **Secure Boot off** (unsigned/DKMS kernel modules can load).
 - Packages: pacman + AUR (yay); multilib enabled (32-bit libraries available).
 - **AppImage:** works (fuse2 installed). **Flatpak, Snap, Docker, Podman,

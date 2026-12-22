@@ -52,6 +52,7 @@ WATCH=(
   '^(quickshell|qt6-base|qt6-declarative|qt6-wayland)$ :: Quickshell/Qt: the bar and panels can break'
   '^(sddm|qt6-svg|qt6-multimedia)$ :: login / lock screen'
   '^(pipewire|wireplumber|pipewire-.*)$ :: audio'
+  '^zsh$ :: shell: terminals open during the update lose Tab completion and suggestions (their zsh modules are gone) until exec zsh or a new window'
 )
 watch_note() {  # $1 = package name -> prints the note if it's on the watch list
   local w; for w in "${WATCH[@]}"; do [[ $1 =~ ${w%% :: *} ]] && { printf '%s' "${w#* :: }"; return 0; }; done; return 1
@@ -176,13 +177,14 @@ else
     if [[ -n $upgraded ]]; then
       section "What changed"
       ok "$(wc -l <<<"$upgraded") package(s) upgraded."
-      reboot=() relog=() verify_hypr=0
+      reboot=() relog=() verify_hypr=0 shellup=0
       while read -r pkg _; do
         n=$(watch_note "$pkg") || continue
         case $n in
           reboot*)    reboot+=("$pkg") ;;
           Hyprland*)  relog+=("$pkg"); verify_hypr=1 ;;
           Quickshell*|login*|audio) relog+=("$pkg") ;;
+          shell*)     shellup=1 ;;
         esac
       done <<<"$upgraded"
       if ((verify_hypr)) && command -v Hyprland >/dev/null; then
@@ -264,9 +266,11 @@ if [[ -n ${upgraded:-} ]]; then
     warn "${b}Reboot${off} to start using: ${reboot[*]}"
   elif ((${#relog[@]})); then
     warn "${b}Log out and back in${off} (ALT + Escape → Logout) to start using: ${relog[*]}"
-  else
+  elif ((! ${shellup:-0})); then
     ok "Nothing to restart."
   fi
+  # zsh loads its completion modules from a versioned folder that the upgrade deletes
+  ((${shellup:-0})) && warn "zsh was updated: in terminals that were already open, run ${b}exec zsh${off} (or open a new window) to get Tab completion and suggestions back."
   note "${dim}Something broken after this? Run claude in ~/dotfiles: it checks pacman.log + MAINTENANCE.md.${off}"
 fi
 printf '\n'
