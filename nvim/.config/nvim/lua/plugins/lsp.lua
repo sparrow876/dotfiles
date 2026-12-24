@@ -64,9 +64,10 @@ return {
   },
 
   -- Completion popup while typing. Enter accepts, Tab / Shift+Tab move.
-  -- While CP mode is on (Space c p) it doesn't pop up by itself, so Enter is
-  -- always a new line; Ctrl+Space still opens it (Enter accepts only while
-  -- it's shown). Pure-Lua matcher: no prebuilt binary is downloaded.
+  -- After Space c s (lua/keymaps.lua) or while CP mode is on (Space c p) it
+  -- doesn't pop up by itself, so Enter is always a new line; Ctrl+Space still
+  -- opens it (Enter accepts only while it's shown).
+  -- Pure-Lua matcher: no prebuilt binary is downloaded.
   {
     "saghen/blink.cmp",
     version = "1.*",
@@ -81,8 +82,9 @@ return {
         documentation = { auto_show = true },
         menu = {
           border = "rounded",
-          -- off while CP mode is on; package.loaded: don't load CP mode just to ask
+          -- package.loaded: don't load CP mode just to ask
           auto_show = function()
+            if vim.g.suggestions_off then return false end
             local cp = package.loaded["cp"]
             return not (cp and cp.on)
           end,

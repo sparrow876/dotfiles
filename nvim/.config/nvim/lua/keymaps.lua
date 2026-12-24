@@ -38,6 +38,15 @@ map("v", ">", ">gv", "Indent right")
 -- Diagnostics (errors/warnings)
 map("n", "<leader>d", vim.diagnostic.open_float, "Show the error under the cursor")
 
+-- Suggestions popup while typing on/off, for all files until Neovim closes.
+-- Ctrl + Space still opens it by hand. lua/plugins/lsp.lua reads this flag.
+map("n", "<leader>cs", function()
+  vim.g.suggestions_off = not vim.g.suggestions_off
+  local cp = package.loaded["cp"]
+  vim.notify("Suggestions while typing: " .. (vim.g.suggestions_off and "off (Ctrl + Space opens them)"
+    or (cp and cp.on) and "on (after CP mode is off)" or "on"))
+end, "Suggestions while typing on/off")
+
 -- Space ? : the cheat sheet (~/dotfiles/nvim/CHEATSHEET.md) in a floating
 -- window, read-only. q or Esc closes it; / searches as usual.
 map("n", "<leader>?", function()

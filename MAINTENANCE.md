@@ -944,6 +944,15 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-24** — Neovim: Space c s turns the suggestions popup on/off
+  outside CP mode too (user request). `vim.g.suggestions_off`, read by
+  blink's `completion.menu.auto_show` next to the CP check; global, resets
+  when Neovim closes, Ctrl+Space still opens the menu. Tested headless with
+  real key presses: popup → toggle → none, Enter = new line, Ctrl+Space
+  shows it, toggled back on it returns; CP mode still wins while on. Files:
+  nvim/.config/nvim/lua/keymaps.lua, lua/plugins/lsp.lua,
+  nvim/CHEATSHEET.md §6.
+
 - **2026-12-22** — Post-update check (user: "i updated", "the terminal
   autocomplete broke for sure"). 238 packages since the 12-06 check (12-14,
   12-16, 12-22 14:33/14:43): linux 7.3.9, nvidia-open 620.85.02-4, Mesa

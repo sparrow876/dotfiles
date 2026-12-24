@@ -105,11 +105,13 @@ Errors show as coloured text at the end of the line and signs in the gutter.
 | `Space d` | show the full error message under the cursor |
 | `Space c a` | quick fixes for the error |
 | `Space c r` | rename everywhere |
+| `Space c s` | suggestions while typing on/off (all files, until you close Neovim) |
 | `Space c f` | format the file (fix indentation/spacing); in Visual mode only the selected lines. C/C++ clang-format, LaTeX latexindent, Rust rustfmt (also on save), Python ruff |
 
 **Completion** pops up while typing: `Tab` / `Shift + Tab` move, `Enter` accepts,
-`Esc` closes it. `Ctrl + Space` opens it by hand. In CP mode (section 9) it
-never pops up by itself, so `Enter` is always a new line there.
+`Esc` closes it. `Ctrl + Space` opens it by hand. **`Space c s`** stops it from
+popping up by itself, so `Enter` is always a new line; again turns it back on.
+In CP mode (section 9) it never pops up by itself.
 
 **Auto-closing brackets:** typing `(` `[` `{` `"` adds the closing one; type the
 closing one anyway and the cursor just steps over it. `Backspace` on an empty
