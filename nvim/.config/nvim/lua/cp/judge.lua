@@ -21,6 +21,7 @@ local M = {}
 M.compiler = { "g++", "-std=gnu++20", "-O2", "-Wall", "-DLOCAL" }
 M.default_tl = 5000      -- ms, CP Editor's default time limit
 M.output_limit = 500000  -- characters, CP Editor's "Output Length Limit"
+M.checker_tl = 30000     -- ms, a custom checker still running then is stopped
 
 -- Where the compiled program goes: ~/.cache/nvim/cp/<hash of the path>/A
 function M.exe_path(src)
@@ -223,6 +224,50 @@ local function write_file(path, text)
   f:close()
 end
 
+local checking = {} -- custom checkers running now
+local building = {} -- checker program -> its compile, and who waits for it
+
+-- Stop custom checkers and their compiles; their callbacks are never called
+function M.kill_checkers(log)
+  local any = next(checking) ~= nil or next(building) ~= nil
+  for obj in pairs(checking) do pcall(obj.kill, obj, 9) end
+  for _, job in pairs(building) do
+    pcall(job.obj.kill, job.obj, 9)
+    os.remove(job.tmp)
+  end
+  checking, building = {}, {}
+  if any and log then log("warn", "Checker", "The checker has been killed") end
+end
+
+-- Compile the checker once, however many tests are waiting for it. It is
+-- written under another name first, so a half-written program is never run.
+local function build(path, exe, log, done)
+  if building[exe] then
+    table.insert(building[exe].waiting, done)
+    return
+  end
+  local job = { waiting = { done }, tmp = ("%s.tmp%d"):format(exe, vim.uv.os_getpid()) }
+  local function finish(ok, msg)
+    building[exe] = nil
+    if ok then ok, msg = vim.uv.fs_rename(job.tmp, exe) end
+    if not ok then
+      os.remove(job.tmp)
+      log("error", "Checker", "The checker didn't compile:\n" .. tostring(msg))
+    end
+    for _, f in ipairs(job.waiting) do f(ok) end
+  end
+  vim.fn.mkdir(vim.fs.dirname(exe), "p")
+  log("info", "Checker", "Compiling the checker")
+  local cmd = vim.list_extend(vim.deepcopy(M.compiler), { "-fdiagnostics-color=never", path, "-o", job.tmp, "-I", vim.fs.dirname(path) })
+  building[exe] = job
+  local ok, obj = pcall(vim.system, cmd, { text = true }, vim.schedule_wrap(function(r)
+    if building[exe] ~= job then return end -- killed
+    finish(r.code == 0, r.stderr or "")
+  end))
+  if not ok then return finish(false, obj) end
+  job.obj = obj
+end
+
 -- A custom testlib checker: `checker <input> <output> <answer>`, exit code 0 = AC.
 -- A .cpp file is compiled once (again when it changes); it needs testlib.h
 -- next to it (github.com/MikeMirzayanov/testlib).
@@ -236,37 +281,44 @@ local function custom(path, input, out, ans, log, cb)
     write_file(tmp .. ".in", input)
     write_file(tmp .. ".out", out)
     write_file(tmp .. ".ans", ans)
-    local ok, err = pcall(vim.system, { exe, tmp .. ".in", tmp .. ".out", tmp .. ".ans" }, { text = true },
-      vim.schedule_wrap(function(r)
-        for _, ext in ipairs({ ".in", ".out", ".ans" }) do os.remove(tmp .. ext) end
-        local msg = vim.trim(r.stderr or "")
-        if r.code == 0 then return cb("AC") end
-        if r.code == 3 then -- testlib: the checker itself failed
-          log("error", "Checker", "The checker failed: " .. msg)
-          return cb(nil)
-        end
-        if msg ~= "" then log("warn", "Checker", msg) end
-        cb("WA")
-      end))
+    local obj
+    local ok, err = pcall(function()
+      obj = vim.system({ exe, tmp .. ".in", tmp .. ".out", tmp .. ".ans" }, { text = true, timeout = M.checker_tl },
+        vim.schedule_wrap(function(r)
+          for _, ext in ipairs({ ".in", ".out", ".ans" }) do os.remove(tmp .. ext) end
+          if not checking[obj] then return end -- killed
+          checking[obj] = nil
+          local msg = vim.trim(r.stderr or "")
+          if r.code == 124 then -- vim.system's exit code for a timeout
+            log("error", "Checker", ("The checker ran longer than %d ms and was stopped"):format(M.checker_tl))
+            return cb(nil)
+          end
+          if r.signal ~= 0 then -- a crash leaves the exit code at 0
+            log("error", "Checker", ("The checker crashed (signal %d) %s"):format(r.signal, msg))
+            return cb(nil)
+          end
+          if r.code == 0 then return cb("AC") end
+          if r.code == 3 then -- testlib: the checker itself failed
+            log("error", "Checker", "The checker failed: " .. msg)
+            return cb(nil)
+          end
+          if msg ~= "" then log("warn", "Checker", msg) end
+          cb("WA")
+        end))
+    end)
     if not ok then
       log("error", "Checker", "Failed to start the checker: " .. tostring(err))
-      cb(nil)
+      return cb(nil)
     end
+    checking[obj] = true
   end
   if not path:match("%.cpp$") and not path:match("%.cc$") then return run(path) end
   local exe = M.exe_path(path) .. "-checker"
   local src, bin = vim.uv.fs_stat(path), vim.uv.fs_stat(exe)
   if bin and bin.mtime.sec >= src.mtime.sec then return run(exe) end
-  vim.fn.mkdir(vim.fs.dirname(exe), "p")
-  log("info", "Checker", "Compiling the checker")
-  local cmd = vim.list_extend(vim.deepcopy(M.compiler), { "-fdiagnostics-color=never", path, "-o", exe, "-I", vim.fs.dirname(path) })
-  vim.system(cmd, { text = true }, vim.schedule_wrap(function(r)
-    if r.code ~= 0 then
-      log("error", "Checker", "The checker didn't compile:\n" .. (r.stderr or ""))
-      return cb(nil)
-    end
-    run(exe)
-  end))
+  build(path, exe, log, function(ok)
+    if ok then run(exe) else cb(nil) end
+  end)
 end
 
 -- cb(verdict): "AC", "WA", or nil if it couldn't be checked

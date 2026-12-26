@@ -121,6 +121,7 @@ local function kill(quiet)
   end
   running = {}
   judge.kill_compile(not quiet and log or nil)
+  judge.kill_checkers(not quiet and log or nil)
 end
 
 local SIGNALS = {
@@ -277,7 +278,13 @@ function M.terminal()
     })
     local sh = 'ulimit -s unlimited 2>/dev/null; "$0"; code=$?; '
       .. 'printf "\\n[Program finished with exit code %d. Press Enter to close]" "$code"; read -r _'
-    vim.fn.jobstart({ "sh", "-c", sh, p.exe }, { term = true, cwd = p.dir })
+    local job = vim.fn.jobstart({ "sh", "-c", sh, p.exe }, { term = true, cwd = p.dir })
+    -- closing the window (:q) ends the program too, or it would run on unseen
+    api.nvim_create_autocmd("WinClosed", {
+      pattern = tostring(win),
+      once = true,
+      callback = function() vim.fn.jobstop(job) end,
+    })
     api.nvim_create_autocmd("TermClose", {
       buffer = buf,
       once = true,
@@ -319,6 +326,7 @@ function M.delete()
   if not need_problem() then return end
   local i = P.sel
   if vim.fn.confirm(("Delete test case #%d?"):format(i), "&Yes\n&No", 2) ~= 1 then return end
+  kill(false) -- running tests would report to the old numbers
   local results = {}
   for j, t in ipairs(P.tests) do
     if j ~= i then results[#results + 1] = t.res end
@@ -448,12 +456,16 @@ local function on_problem(p)
   if type(p.tests) ~= "table" then return end
   local dir, base, path = problem_place(p)
   vim.fn.mkdir(dir, "p")
-  if not vim.uv.fs_stat(path) then
+  -- Already open here (maybe with unsaved code, or never saved): use it as it is
+  local open = tests.find_buf(path)
+  if open and not api.nvim_buf_is_loaded(open) then open = nil end
+  if not open and not vim.uv.fs_stat(path) then
     local f = io.open(path, "w")
     if not f then return log("error", "Competitive Companion", "Can't create " .. path) end
     f:write(table.concat(template() or { "" }, "\n") .. "\n")
     f:close()
   end
+  if P then tests.write_all(P) end -- test data typed a moment ago counts as existing tests
   local had = #tests.indices(dir, base) > 0
   if not had then tests.write_files(dir, base, p.tests) end
   local s = tests.settings(path)
@@ -463,8 +475,9 @@ local function on_problem(p)
   local win = code_window()
   if win then
     api.nvim_set_current_win(win)
-    vim.cmd.edit(vim.fn.fnameescape(path)) -- BufEnter shows it in the panel
+    if open then api.nvim_win_set_buf(win, open) else vim.cmd.edit(vim.fn.fnameescape(path)) end -- BufEnter shows it in the panel
     bind(api.nvim_get_current_buf(), true)
+    if open and not vim.uv.fs_stat(path) then vim.cmd("silent write") end
   end
   log("info", "Competitive Companion", ("%s: %d test cases, time limit %s ms → %s%s"):format(
     tostring(p.name), #p.tests, tostring(s.tl or judge.default_tl), vim.fn.fnamemodify(path, ":~"),

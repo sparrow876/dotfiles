@@ -30,6 +30,7 @@ local function find_buf(path)
     if api.nvim_buf_get_name(b) == path then return b end
   end
 end
+M.find_buf = find_buf
 
 local function wipe(buf)
   if buf and api.nvim_buf_is_valid(buf) then pcall(api.nvim_buf_delete, buf, { force = true }) end
@@ -127,6 +128,11 @@ function M.write_files(dir, base, list)
       if f then
         f:write(type(text) == "string" and text or "")
         f:close()
+        -- the panel may already have this file open, still empty: show what was written
+        local buf = find_buf(M.path(dir, base, k, ext))
+        if buf and api.nvim_buf_is_loaded(buf) then
+          api.nvim_buf_call(buf, function() vim.cmd("silent! noautocmd edit!") end)
+        end
       end
     end
   end
