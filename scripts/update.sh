@@ -65,8 +65,10 @@ aur=$("$AUR" -Qua 2>/dev/null)
 all=$(printf '%s\n%s\n' "$repo" "$aur" | sed '/^$/d')
 
 section "Arch Linux news"
-# Last full upgrade that actually finished ("starting" alone may have been aborted)
-last_upgrade=$(awk '/starting full system upgrade/ { s = substr($1, 2, length($1) - 2) }
+# Last full upgrade that actually finished ("starting" alone may have been aborted:
+# a later pacman command's transaction must not count for it)
+last_upgrade=$(awk '/\[PACMAN\] Running/ { s = "" }
+                    /starting full system upgrade/ { s = substr($1, 2, length($1) - 2) }
                     /\[ALPM\] transaction completed/ && s { last = s; s = "" }
                     END { print last }' "$PACLOG" 2>/dev/null)
 PENDING="$(awk '{print $1}' <<<"$all" | paste -sd' ')" python3 -I - "${last_upgrade:-}" <<'PY'
@@ -144,7 +146,9 @@ esac
 # ---------------------------------------------------------------------------
 section "Available updates"
 [[ $rc -eq 1 ]] && warn "Couldn't check the official repos (offline?)."
-if [[ -z $all ]]; then
+if [[ -z $all && $rc -eq 1 ]]; then
+  note "Nothing was upgraded. Run ${b}update${off} again once the repos can be checked."
+elif [[ -z $all ]]; then
   ok "Everything is up to date."
 else
   others=()

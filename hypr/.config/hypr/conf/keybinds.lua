@@ -27,22 +27,31 @@ bind(mod .. " + SHIFT + F", exec(os.getenv("HOME") .. "/dotfiles/scripts/find-fi
 -- Dropdown terminal: a kitty (class "dropterm") living on the special workspace
 -- "dropterm". Launched on first use; afterwards ALT + ` just shows/hides it and the
 -- session keeps running. Placement/size: rules.lua. DROPTERM=1 skips fastfetch.
-local function dropterm_exists()
+local function dropterm_window()
     for _, w in ipairs(hl.get_windows()) do
-        if w.class == "dropterm" then return true end
+        if w.class == "dropterm" then return w end
     end
-    return false
 end
 bind(mod .. " + grave", function()
-    if dropterm_exists() then
+    local term = dropterm_window()
+    -- The window rule only applies when the terminal opens: if it was moved to
+    -- another workspace since, bring it back instead of toggling an empty one
+    local away = term and term.workspace and term.workspace.name ~= "special:dropterm"
+    if term and not away then
         hl.dispatch(hl.dsp.workspace.toggle_special("dropterm"))
         return
     end
-    hl.exec_cmd("kitty --class dropterm -o env=DROPTERM=1")
+    if away then
+        hl.dispatch(hl.dsp.window.move({ workspace = "special:dropterm", window = term, follow = false }))
+    else
+        hl.exec_cmd("kitty --class dropterm -o env=DROPTERM=1")
+    end
     local shown = hl.get_active_special_workspace()
     if not (shown and shown.name == "special:dropterm") then
         hl.dispatch(hl.dsp.workspace.toggle_special("dropterm"))
     end
+    -- If the empty dropdown was already open, the returned terminal needs focus
+    if away then hl.dispatch(hl.dsp.focus({ window = term })) end
 end, "Apps: Dropdown terminal")
 
 -- ---------------------------------------------------------------------------

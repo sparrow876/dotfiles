@@ -28,9 +28,10 @@ iface=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2 == "wifi" {print $1; exit}'
 shown=${ssid//[[:cntrl:]]/}
 safe=${ssid//[^A-Za-z0-9._-]/_}
 say "${b}Set up \"$shown\"${off} (WPA2/WPA3-Enterprise: PEAP + MSCHAPv2)"
+replace=0 dest=""
 if nmcli -g NAME connection show | sed 's/\\:/:/g' | grep -qxF -- "$ssid"; then
   ask "A saved connection \"$shown\" exists. Replace it?" || { say "Kept the existing one."; exit 0; }
-  nmcli connection delete id "$ssid" >/dev/null || die "Couldn't remove the old connection."
+  replace=1
 fi
 
 hint=""; [[ $ssid == iiscwlan ]] && hint=" (your IISc email, name@iisc.ac.in)"
@@ -58,10 +59,7 @@ if [[ -n $ca && $ca != none ]]; then
   info=$(openssl x509 -inform "$form" -in "$ca" -noout -subject -issuer -enddate 2>/dev/null) \
     || die "$ca is not a certificate (PEM or DER)."
   say "${dim}$info${off}"
-  # Keep a copy where it won't be cleaned up with Downloads
   dest="$HOME/.local/share/certs/$safe-ca.pem"
-  mkdir -p "${dest%/*}"
-  openssl x509 -inform "$form" -in "$ca" -out "$dest" || die "Couldn't save the certificate."
   args+=(802-1x.ca-cert "$dest")
   # The CA alone isn't enough if it's a public CA: also require the server's name
   say "Server name to require, e.g. radius.example.edu (Enter = decide after connecting):"
@@ -70,6 +68,17 @@ if [[ -n $ca && $ca != none ]]; then
 else
   warn "${b}No certificate check${off}: anyone can pretend to be \"$shown\" and catch your login."
   ask "Continue without it (you can add it later by running this again)?" || { say "Stopped. Nothing was changed."; exit 0; }
+fi
+
+# Everything is collected and checked: only now touch what was saved before, so
+# stopping at any question above leaves the old connection working.
+if [[ -n $dest ]]; then
+  # Keep a copy of the certificate where it won't be cleaned up with Downloads
+  mkdir -p "${dest%/*}"
+  openssl x509 -inform "$form" -in "$ca" -out "$dest" || die "Couldn't save the certificate."
+fi
+if ((replace)); then
+  nmcli connection delete id "$ssid" >/dev/null || die "Couldn't remove the old connection."
 fi
 
 # Create the connection without the password, then hand the password to

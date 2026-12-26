@@ -5,13 +5,14 @@
 #                  for .md, nvim, ...)
 #   Shift + Enter  show it in Nautilus (folder opens with the file selected)
 # Skips hidden files/folders (fd's default), ~/GoogleDrive (a network mount:
-# listing it would download its index) and build/cache folders.
+# listing it would download its index) and build/cache folders. Files that a
+# .gitignore matches are listed too (built PDFs, for example).
 set -u
 cd "$HOME" || exit 1
 
 # icon name (Papirus) from the file extension
 list() {
-  fd --type f --exclude GoogleDrive --exclude node_modules --exclude target \
+  fd --type f --no-ignore-vcs --exclude GoogleDrive --exclude node_modules --exclude target \
      --exclude __pycache__ --exclude .git --exec-batch stat -c '%Y %n' 2>/dev/null |
     sort -rn | cut -d' ' -f2- | sed 's|^\./||' |
     awk '{
