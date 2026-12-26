@@ -109,7 +109,14 @@ The Google Drive mount (`~/GoogleDrive`) is a FUSE mount; btrfs never snapshots 
 mounts, so it needs nothing. If you later add a second Steam library folder, run
 `mksubvol` on it before adding it in Steam.
 
-Undo (per folder, keeps the files): `mv ~/X ~/X.sub && mkdir ~/X && cp -a --reflink=always ~/X.sub/. ~/X/ && sudo btrfs subvolume delete ~/X.sub`
+Undo (per folder, keeps the files; do it from a TTY with the desktop logged out).
+If section 15 mounted the folder, first run this, which removes its `/etc/fstab`
+line and unmounts it (a mounted folder can't be renamed):
+`sudo sed -i "\|[[:space:]]$HOME/X[[:space:]]|d" /etc/fstab && sudo systemctl daemon-reload && sudo umount ~/X`
+If `umount` says the target is busy (a background program still has a file open
+there), reboot: the line is already gone, so the folder comes up unmounted.
+Then, to turn it back into an ordinary folder:
+`mv ~/X ~/X.sub && mkdir ~/X && cp -a --reflink=always ~/X.sub/. ~/X/ && sudo btrfs subvolume delete ~/X.sub`
 
 ### 1.6 How to roll back (plain English)
 
@@ -127,19 +134,32 @@ N=123                                                     # the "pre" snapshot n
 sudo mount --mkdir -o subvolid=5 /dev/nvme0n1p2 /mnt/btrfs-top
 sudo mv /mnt/btrfs-top/@ /mnt/btrfs-top/@broken
 sudo btrfs subvolume snapshot /mnt/btrfs-top/@snapshots/$N/snapshot /mnt/btrfs-top/@
+sudo rm -f /mnt/btrfs-top/@/var/lib/pacman/db.lck       # the snapshot was taken mid-update, so it holds pacman's lock; remove it or pacman won't run
 sudo umount /mnt/btrfs-top && reboot
 # After reboot, ONLY if that update changed the `linux` package
 # (check: grep -E 'upgraded linux ' /var/log/pacman.log | tail -3):
 sudo pacman -S linux && reboot     # reinstalls the snapshot's kernel version + rebuilds the UKI
-# Once everything works again, delete the broken copy:
-sudo mount --mkdir -o subvolid=5 /dev/nvme0n1p2 /mnt/btrfs-top && sudo btrfs subvolume delete /mnt/btrfs-top/@broken
+# Once everything works again, delete the broken copy (-R also deletes the subvolumes
+# inside it, such as var/lib/machines, which would otherwise block the delete):
+sudo mount --mkdir -o subvolid=5 /dev/nvme0n1p2 /mnt/btrfs-top && sudo btrfs subvolume delete -R /mnt/btrfs-top/@broken
 ```
 On a live USB, drop `sudo`. Restoring single files from home:
 `snapper -c home list`, then copy from `/home/.snapshots/<N>/snapshot/<user>/...`.
 
-**Undo all of section 1:** `sudo systemctl disable --now snapper-timeline.timer snapper-cleanup.timer`,
-`sudo pacman -Rns snap-pac snapper`, remove the `/.snapshots` line from `/etc/fstab`,
-then delete `@snapshots` and `/home/.snapshots` with `btrfs subvolume delete`.
+**Undo all of section 1** (this permanently deletes every snapshot):
+
+```sh
+sudo systemctl disable --now snapper-timeline.timer snapper-cleanup.timer   # stop the snapshot timers
+sudo pacman -Rns snap-pac snapper                                           # remove both tools
+sudo sed -i '\|[[:space:]]/\.snapshots[[:space:]]|d' /etc/fstab              # drop the /.snapshots line
+[ ! -f /etc/fstab.before-trash-mounts ] || sudo sed -i '\|[[:space:]]/\.snapshots[[:space:]]|d' /etc/fstab.before-trash-mounts   # drop it from section 15's backup too, so undoing 15 can't bring it back
+sudo systemctl daemon-reload                                                # make systemd re-read fstab
+sudo umount /.snapshots && sudo rmdir /.snapshots                           # unmount and remove the empty folder
+sudo mount --mkdir -o subvolid=5 /dev/nvme0n1p2 /mnt/btrfs-top              # open the top level of the disk
+sudo btrfs subvolume delete -R /mnt/btrfs-top/@snapshots                    # delete the / snapshots and their subvolume
+sudo btrfs subvolume delete -R /home/.snapshots                             # delete the /home snapshots and their subvolume
+sudo umount /mnt/btrfs-top                                                  # close the top level again
+```
 
 ---
 

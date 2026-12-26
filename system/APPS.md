@@ -42,8 +42,8 @@ wrapper around Teams on the web.
 - Closing the window keeps it in the tray (it keeps notifying); quit from the
   tray icon.
 - Screen sharing: Share → pick a screen/window in the portal dialog.
-- Settings file: `~/.config/teams-for-linux/config.json` (app-owned, not in
-  this repo).
+- Settings file: `~/.config/teams-for-linux/config.json`, linked from this repo
+  (`electron/`), so changes to it show up in git; keep nothing private in it.
 - `msteams:` links open it.
 
 ## Discord (Vesktop)

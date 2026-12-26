@@ -946,6 +946,36 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-27** — Code review of the whole repo (two agent runs, Sonnet 5.6),
+  27 findings fixed; each fix tested on scratch copies, old vs new code, unless
+  noted. Second-run findings are not fixed yet (user decides).
+  - lockdir: a read-only subfolder, nested mount or subvolume made `rm` stop
+    halfway and it reported "couldn't lock". Now refuses nested mounts and
+    subvolumes before packing, makes own read-only folders writable just before
+    removal, exits 3 with "KEEP IT" if removal still fails, syncs before
+    deleting the other copy, and checks for late changes after the syncs. Unlock
+    says "wrong password" only when gpg does. Backslashes in names: tar unquotes
+    them, so `--no-unquote` and `cd` instead of `tar -C`.
+  - Notifications.qml: kept notifications (`lastGeneration`) are not announced,
+    counted or re-stamped after a reload; times and on-screen popups persist;
+    image tags can't be smuggled in by nesting; newlines show.
+  - Recorder.qml: setting `running = true` on a running Process queues a second
+    run after it exits, so stopping started another recording. Guarded.
+  - NetworkMenu.qml: password field for a saved network whose password fails;
+    typed passwords cleared when hidden. Not tested on real Wi-Fi.
+  - CP mode: samples from + appear in already open test buffers; + uses an open
+    unsaved file as it is (no prompts, no lost code); deleting a test stops the
+    run; closing the terminal window ends the program; custom checkers compile
+    once, a crash is no longer AC, 30 s limit (`judge.checker_tl`), killable.
+  - update.sh: an aborted upgrade no longer counts as the last one; no "up to
+    date" when the repo check failed. find-file.sh lists git-ignored files.
+  - wifi-enterprise.sh: the old connection is deleted only after all questions.
+  - keybinds.lua: ALT+` brings a moved dropdown terminal back (config verified,
+    not tried live). rmpc: Update is `u` (Ctrl+U is half-page up).
+  - ROOT-STEPS: rollback removes the snapshot's pacman lock, `delete -R` for
+    nested subvolumes, 1.5 undo with section 15 mounts. APPS.md and README:
+    electron/.
+
 - **2026-12-27** — Claude Desktop is now `claude-desktop-extra` (user's
   deliberate choice, installed 2026-12-24 in place of `claude-desktop`); lists
   and docs still named the old package. The app is a prebuilt third-party
