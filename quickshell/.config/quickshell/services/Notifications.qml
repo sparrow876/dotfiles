@@ -16,14 +16,20 @@ Singleton {
     id: root
 
     // Survive Quickshell reloads (e.g. a theme switch): your DND switch, the
-    // unread count and arrival times (the notifications themselves are kept by
-    // the server: keepOnReload)
+    // unread count, arrival times and which popups were on screen (the
+    // notifications themselves are kept by the server: keepOnReload)
     PersistentProperties {
         id: persist
         reloadableId: "notificationsDnd"
         property bool dnd: false
         property int unread: 0
         property string timesJson: "{}"           // a JS object can't cross a reload, a string can
+        property string popupsJson: "[]"          // ids of the popups on screen
+        // Runs before the server hands the kept notifications back
+        onReloaded: {
+            root.keptPopups = JSON.parse(popupsJson)
+            root.times = JSON.parse(timesJson)
+        }
     }
     property alias dnd: persist.dnd
     // A Steam game / gamescope window is fullscreen right now
@@ -39,6 +45,8 @@ Singleton {
 
     // Notifications currently shown as popups (newest first)
     property list<QtObject> popups: []
+    onPopupsChanged: persist.popupsJson = JSON.stringify(root.popups.map(n => n.id))
+    property var keptPopups: []      // popup ids from before a reload, newest first
     // Everything still in the history, newest first (by arrival time, so a
     // replaced notification moves back to the top)
     readonly property var history: server.trackedNotifications.values.slice()
@@ -58,6 +66,8 @@ Singleton {
         onNotification: notification => {
             notification.tracked = true   // keep it for the history
             root.watch(notification)
+            // Kept across a reload, not new: don't count, stamp or re-announce it
+            if (notification.lastGeneration) return root.restorePopup(notification)
             root.arrive(notification)
             // Keep the history bounded (days of chat apps without "Clear all")
             const all = server.trackedNotifications.values
@@ -78,6 +88,11 @@ Singleton {
         if (root.dndActive && !critical) { if (n.transient) n.expire(); return }
         root.popups = [n].concat(root.popups.filter(x => x !== n))
     }
+    // Put a popup that was on screen before a reload back in its place
+    function restorePopup(n) {
+        const at = x => root.keptPopups.indexOf(x.id)
+        if (at(n) >= 0) root.popups = root.popups.concat([n]).sort((a, b) => at(a) - at(b))
+    }
     // Hook a notification's signals (also for the ones kept across a reload)
     function watch(n) {
         const id = n.id
@@ -96,17 +111,6 @@ Singleton {
         root.pending = {}
         for (const n of list) if (n && n.tracked) root.arrive(n)
     }
-    Component.onCompleted: {
-        // After a reload: re-hook the notifications the server kept, drop stale times
-        const live = {}
-        for (const n of server.trackedNotifications.values) { live[n.id] = true; root.watch(n) }
-        let saved = {}
-        try { saved = JSON.parse(persist.timesJson) } catch (e) {}
-        const t = {}
-        for (const id in saved) if (live[id]) t[id] = saved[id]
-        root.times = t
-    }
-
     function hidePopup(notification) {
         root.popups = root.popups.filter(n => n !== notification)
         // Transient notifications (volume changes, "copied" ...) don't belong in history
@@ -233,8 +237,17 @@ Singleton {
         return Qt.formatDate(new Date(t), "dd MMM")
     }
     // Body markup (bold, links) is allowed, but never images: <img src="https://...">
-    // would make the shell fetch remote URLs
-    function bodyText(n) { return (n?.body || "").replace(/<img\b[^>]*>/gi, "") }
+    // would make the shell fetch remote URLs. Whatever is still an image opener
+    // after removing the tags (nested, unfinished, "< img") is shown as text.
+    // StyledText ignores newlines, so they become <br> (not inside a tag). Blank
+    // lines are dropped: the cards only have room for a few lines.
+    function bodyText(n) {
+        return (n?.body || "").trim().replace(/[\r\n]\s*/g, "\n")
+            .replace(/<img\b[^>]*>/gi, "")
+            .replace(/<(?=[^a-z<>]*img)/gi, "&lt;")
+            .replace(/(<\/?[a-z][^<>]*>)|\n/gi,
+                     (m, tag) => tag ? tag.replace(/\n/g, " ") : "<br>")
+    }
 
     // From a terminal / keybinds:  qs ipc call notifications dnd|clear|status
     IpcHandler {

@@ -36,12 +36,17 @@ Singleton {
     function stamp() { return Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss") }   // local time
 
     // --- normal recording ------------------------------------------------------
-    function toggleFull() { recording ? stop() : start(["-w", monitor()]) }
+    function toggleFull() {
+        selector.running = false     // drop a region selection still waiting
+        recording ? stop() : start(["-w", monitor()])
+    }
     function toggleRegion() {
         if (recording) { stop(); return }
-        selector.running = true
+        // setting running again on a running Process queues a second run
+        if (!selector.running) selector.running = true
     }
     function start(captureArgs) {
+        if (rec.running) return      // same: it would start again after stop
         file = `${dir}/${stamp()}.mp4`
         // setpriv --pdeathsig INT: if Quickshell dies, the recorder finishes the
         // file and exits instead of recording forever in the background

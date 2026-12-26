@@ -1,7 +1,8 @@
 // Wi-Fi menu: on/off, rescan, current connection (SSID, signal, IP, Disconnect),
 // ethernet status, networks sorted by signal (lock = secured, check = saved).
-// Saved/open network -> click connects. New secured network -> inline password
-// field (show/hide) with a clear error if it fails. "⋯" on saved networks -> Forget.
+// Saved/open network -> click connects. New secured network (or a saved one whose
+// password fails) -> inline password field (show/hide) with a clear error if it
+// fails. "⋯" on saved networks -> Forget.
 // "Advanced…" opens nm-connection-editor. Scans only while open.
 import QtQuick
 import QtQuick.Layouts
@@ -142,10 +143,17 @@ PopupFrame {
                 target: entry.net
                 function onConnectionFailed(reason) {
                     entry.error = Network.failMessage(reason)
-                    if (!entry.net.known) menu.expanded = entry.net
+                    // a saved password can be out of date: ask for the new one
+                    const badPassword = entry.secured && !entry.enterprise
+                        && [N.ConnectionFailReason.NoSecrets, N.ConnectionFailReason.WifiAuthTimeout,
+                            N.ConnectionFailReason.WifiClientFailed].includes(reason)
+                    // never close another network's field: that would drop what is typed there
+                    if ((!entry.net.known || badPassword) && menu.expanded === null) menu.expanded = entry.net
                 }
                 function onConnectedChanged() {
-                    if (entry.net.connected) { entry.error = ""; menu.expanded = null }
+                    if (!entry.net.connected) return
+                    entry.error = ""
+                    if (menu.expanded === entry.net) menu.expanded = null
                 }
             }
 
@@ -157,8 +165,12 @@ PopupFrame {
                 onClicked: {
                     entry.error = ""
                     menu.optionsFor = null
-                    if (entry.net.known || !entry.secured) entry.net.connect()
-                    else menu.expanded = menu.expanded === entry.net ? null : entry.net
+                    if (entry.net.known || !entry.secured) {
+                        menu.expanded = null
+                        entry.net.connect()
+                    } else {
+                        menu.expanded = menu.expanded === entry.net ? null : entry.net
+                    }
                 }
 
                 Rectangle {
@@ -232,7 +244,10 @@ PopupFrame {
                 Layout.leftMargin: 10
                 Layout.rightMargin: 4
                 spacing: 6
-                onVisibleChanged: if (visible) password.forceActiveFocus()
+                onVisibleChanged: {
+                    if (visible) password.forceActiveFocus()
+                    else { password.text = ""; reveal.shown = false }   // don't keep it around
+                }
 
                 Rectangle {
                     Layout.fillWidth: true
