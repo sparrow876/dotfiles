@@ -946,6 +946,16 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-27** — Claude Desktop is now `claude-desktop-extra` (user's
+  deliberate choice, installed 2026-12-24 in place of `claude-desktop`); lists
+  and docs still named the old package. The app is a prebuilt third-party
+  tarball from GitHub, not from Anthropic; only its PKGBUILD, .install and
+  launcher flag handling were read. Its launcher still reads
+  `~/.config/claude-desktop-flags.conf`, so the keyring flag stays valid. QEMU,
+  OVMF and virtiofsd are now optional dependencies: still installed, and not
+  listed as orphans by `pacman -Qdtq`. Files: `packages/aur.txt`,
+  `system/APPS.md`, `system/ROOT-STEPS.md`.
+
 - **2026-12-27** — ALT+Shift+R (record a region) did nothing. Root cause:
   slurp reads preset regions from stdin before it draws, and Quickshell keeps
   the child's stdin pipe open, so slurp hung in a pipe read with no selection

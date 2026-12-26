@@ -2,7 +2,7 @@
 
 Install the chat apps (AUR, PKGBUILDs reviewed; notes in `packages/aur.txt`):
 ```sh
-yay -S --needed teams-for-linux-bin vesktop-bin claude-desktop
+yay -S --needed teams-for-linux-bin vesktop-bin claude-desktop-extra
 ```
 None of them autostart. All of them: native Wayland (sharp text; Teams is the
 exception: its package starts it under XWayland on purpose, which is sharp
@@ -61,9 +61,14 @@ allow third-party clients (you chose it knowing that).
 
 ## Claude (desktop)
 
-`claude-desktop` repackages **Anthropic's official .deb** (downloaded from
-downloads.claude.ai, checksum-pinned). It also installs QEMU + OVMF (a few
-hundred MB) for the app's "Cowork" feature, which runs tasks in a small VM.
+`claude-desktop-extra` (chosen 2026-12-24) is Claude Desktop with additions by a
+third party: Computer Use, themes, several profiles. The app comes prebuilt and
+checksum-pinned from that project's GitHub releases, **not from Anthropic**.
+- To go back to the plain repackage of Anthropic's own .deb:
+  `yay -S claude-desktop` (it asks to replace this one; your sign-in stays).
+- The app's "Cowork" feature can run tasks in a small VM on this laptop. That
+  needs QEMU, which this package doesn't install by itself:
+  `sudo pacman -S --needed --asdeps qemu-system-x86 edk2-ovmf virtiofsd`.
 - Extra launch flags: `~/.config/claude-desktop-flags.conf` (in this repo:
   `electron/`). It holds `--password-store=gnome-libsecret`, so Claude keeps
   its secrets (SSH passwords, environment variables, extension secrets) in

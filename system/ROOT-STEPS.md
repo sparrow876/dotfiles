@@ -418,12 +418,12 @@ each should see the other. If not, `sudo ufw status` must list 53317/tcp and
 ## 12. Work and chat apps (build step 17)
 
 ```sh
-yay -S --needed teams-for-linux-bin vesktop-bin claude-desktop
+yay -S --needed teams-for-linux-bin vesktop-bin claude-desktop-extra
 ```
 PKGBUILD reviews are in `packages/aur.txt`; app notes in `system/APPS.md`.
-`claude-desktop` pulls QEMU + OVMF (for its Cowork VM). Outlook needs nothing
-extra (Chromium is already installed).
-Undo: `yay -Rns teams-for-linux-bin vesktop-bin claude-desktop`.
+`claude-desktop-extra` needs QEMU only for its local Cowork VM (command in
+APPS.md). Outlook needs nothing extra (Chromium is already installed).
+Undo: `yay -Rns teams-for-linux-bin vesktop-bin claude-desktop-extra`.
 
 ---
 
