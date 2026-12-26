@@ -679,6 +679,8 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 - `cliphist decode` needs the whole `id<TAB>content` line, not just the id.
 - Screen freeze while selecting: `hyprpicker -r -z &` then `slurp`, then kill it.
 - slurp colors come from `scripts/theme-colors.sh`.
+- slurp reads stdin to its end before drawing. A Quickshell `Process` keeps the
+  child's stdin pipe open, so start such tools with `</dev/null` (Recorder.qml).
 
 ### 4.6 Wallpaper (awww)
 
@@ -943,6 +945,18 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-27** — ALT+Shift+R (record a region) did nothing. Root cause:
+  slurp reads preset regions from stdin before it draws, and Quickshell keeps
+  the child's stdin pipe open, so slurp hung in a pipe read with no selection
+  layer; further presses did nothing because the selector still counted as
+  running. Not tied to a particular update (when it started is unknown).
+  Fix: start slurp through `sh -c 'exec slurp "$@" </dev/null'`. Checked: old
+  command hangs and new one draws in a scratch qs; the live IPC call shows the
+  selection twice in a row; gpu-screen-recorder records a fixed region (4 s,
+  640x360). Not tested: dragging a region by hand. Also seen: stopping
+  ALT+R within about a second can leave an empty 88-byte .mp4 that is still
+  announced as saved (not changed). Files: `services/Recorder.qml`.
 
 - **2026-12-26** — ACC stutter follow-up: the user had the thermal paste
   redone and reports stable frame rates in ACC. Measured after the first

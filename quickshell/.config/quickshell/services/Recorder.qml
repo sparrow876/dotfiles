@@ -51,9 +51,12 @@ Singleton {
     }
     function stop() { if (rec.running) rec.signal(2) }   // SIGINT: finish the file cleanly
 
+    // slurp first reads preset regions from stdin until it closes. Quickshell
+    // keeps a child's stdin open, so without </dev/null it waits forever and
+    // never shows the selection.
     Process {
         id: selector
-        command: ["slurp", "-f", "%wx%h+%x+%y", "-d",
+        command: ["sh", "-c", 'exec slurp "$@" </dev/null', "slurp", "-f", "%wx%h+%x+%y", "-d",
                   "-b", root.hex(Theme.base) + "66", "-c", root.hex(Theme.lightBlue) + "ff",
                   "-s", root.hex(Theme.lightBlue) + "22", "-w", "2"]
         stdout: StdioCollector {
