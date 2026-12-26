@@ -933,9 +933,11 @@ Main: 13–31, 1 and 2. The rest is minor.
    reinstalls the NEW kernel, not the snapshot's version
 15. `system/ROOT-STEPS.md:70` Only the last 5 package operations can be rolled
    back, not the '10 pairs' the guide promises
-16. `scripts/wifi-enterprise.sh:92` The Wi-Fi password is saved in clear text
-   in ~/.cache/nmcli-history, although the script says it never goes to a log
-   or history
+16. `scripts/wifi-enterprise.sh:92` If the script is run, nmcli saves the typed
+   Wi-Fi password in clear text in ~/.cache/nmcli-history, although the script
+   says it never goes to a log or history. (Minor so far: the file here only
+   has entries from testing on 2026-11-10; the saved enterprise profile isn't
+   in it.)
 17. `hypr/…/conf/rules.lua:22` Locking with a fullscreen window open keeps the
    screen on and blocks the battery suspend
 18. `hypr/…/hypridle.conf:37` If an app starts and stops a screen-saver inhibit
