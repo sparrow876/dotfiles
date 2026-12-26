@@ -899,6 +899,142 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   never docks, 2026-11-24; scripts/lid.sh's docked branch stays, untested.)
 - Notification history is capped at 100 (oldest dropped).
 
+### 6.1 Open bugs from the 2026-12-27 reviews
+
+Found by review, checked, **not fixed: the user says when**. Details (scenario,
+evidence, suggested fix) are in `.private/review-2026-12-27.json` on this
+machine only (`n` = the number here). Remove an item once it is fixed.
+
+Main: 13–31, 1 and 2. The rest is minor.
+
+1. scripts/iisc-vpn-watch.sh:45 the VPN can drop (Wi-Fi loss, suspend,
+   AUTH_FAILED) and the watcher exits without a notification
+2. install.sh:107 fresh install: motrix needs the musl Rust target, which is
+   added only later in step_rust
+3. scripts/ocr.sh:22, latex-ocr.sh:48,58, view-all-images.sh:17,
+   lockdir-gui.sh:18: bash 5.3 patsub_replacement breaks the &lt; &gt; escaping
+4. scripts/pdf-nord.sh:117 raw file name with & as notification body is cut off
+5. nvim lsp.lua:42 clangd info output fills Neovim's lsp.log without limit
+6. scripts/notify-file.sh:18 notification buttons do nothing after 1 hour
+7. xdg hyprland-mimeapps.list:55 Makefile, .pas, .tcl types have no working
+   default app
+8. scripts/find-file.sh: Enter on a file with no default app fails silently
+9. overview/Overview.qml:257 mini-map positions stale after closing a window
+   from the overview
+10. systemd mpdris2-rs override: stop + start of mpd leaves mpdris2-rs stopped
+11. antigravity is installed and has a stowed launcher but is in no package
+   list
+12. packages/pacman.txt: man-db, less not listed; git needed before anything
+   installs it
+13. `system/ROOT-STEPS.md:138` After a rollback that crosses a kernel update,
+   the laptop stops in emergency mode, so the documented 'after reboot' fix
+   can't be run
+14. `system/ROOT-STEPS.md:141` `sudo pacman -S linux` after a rollback
+   reinstalls the NEW kernel, not the snapshot's version
+15. `system/ROOT-STEPS.md:70` Only the last 5 package operations can be rolled
+   back, not the '10 pairs' the guide promises
+16. `scripts/wifi-enterprise.sh:92` The Wi-Fi password is saved in clear text
+   in ~/.cache/nmcli-history, although the script says it never goes to a log
+   or history
+17. `hypr/…/conf/rules.lua:22` Locking with a fullscreen window open keeps the
+   screen on and blocks the battery suspend
+18. `hypr/…/hypridle.conf:37` If an app starts and stops a screen-saver inhibit
+   while you are away, hypridle never runs the on-resume commands: the screen
+   can stay off, brightness stays dimmed, and the auto-suspend loop keeps
+   running
+19. `nvim/…/lua/cp/init.lua:573` Quitting Neovim or closing the terminal during
+   a run leaves the program at 100% CPU forever
+20. `nvim/…/lua/cp/judge.lua:74` Infinite recursion can fill all RAM: unlimited
+   stack, no memory cap, all tests run at once
+21. `nvim/…/lua/cp/init.lua:67` After :saveas B.cpp, CP mode still compiles and
+   judges A.cpp
+22. `nvim/…/lua/cp/init.lua:418` Clicking + on a second USACO or Timus problem
+   opens the first problem's file and tests
+23. `nvim/…/lua/cp/ui.lua:225` Diff stops working after switching tests:
+   Expected drops out of diff mode and no differences are marked
+24. `nvim/…/lua/keymaps.lua:32` Space b d quits Neovim completely when the file
+   tree is open, even with other files open
+25. `nvim/…/lua/autocmds.lua:10` Ctrl+click in zathura (inverse search) makes
+   the open Neovim window transparent
+26. `nvim/…/lua/plugins/autopairs.lua:21` LaTeX: a typed \end{...} is no longer
+   un-indented, and everything after it stays indented
+27. `nvim/…/lua/plugins/telescope.lua:11` Space f g silently skips everything
+   in hidden folders, which is most of this repo
+28. `quickshell/…/services/Notifications.qml:155` The bell keeps its unread dot
+   after the notification was dismissed, clicked or closed by the app
+29. `quickshell/…/services/Recorder.qml:160` A shell hot reload SIGKILLs a
+   running recording instead of finishing it, with no notification
+30. `scripts/headphone-media.py:111` A player that is slow to answer at start
+   is never tracked, so taking the headphones off does not pause it (already
+   happened 6 times with mpv)
+31. `scripts/pdf-nord.sh:75` A second dark copy of the same PDF is refused for
+   up to an hour, because the "saved" notification keeps the lock
+32. `hypr/…/conf/rules.lua:45` The float rule for Blueman Manager never
+   matches, so it opens tiled
+33. `nvim/…/lua/autocmds.lua:27` Quitting one Neovim makes another one in the
+   same kitty window transparent
+34. `nvim/…/lua/cp/init.lua:78` Code edited and saved during a compile is later
+   treated as already compiled
+35. `nvim/…/lua/cp/judge.lua:37` Killing a compile stops only the g++ driver;
+   cc1plus keeps running and leaves a temp file in /tmp
+36. `nvim/…/lua/cp/judge.lua:206` The Strict checker gives WA for identical
+   text when the output has no final newline
+37. `nvim/…/lua/keymaps.lua:69` Pressing Space ? inside the cheat sheet leaves
+   a window that q and Esc can't close
+38. `nvim/…/lua/plugins/treesitter.lua:19` YAML and Vim script lose
+   auto-indent: the Treesitter indentexpr replaces working built-in ones
+39. `nvim/CHEATSHEET.md:89` Cheat sheet says Esc closes the Telescope finder;
+   it takes two presses
+40. `nvim/CHEATSHEET.md:265` Cheat sheet says `S` in :Lazy syncs to
+   lazy-lock.json; it updates all plugins and overwrites the lock file
+41. `quickshell/…/bar/Clock.qml:19` After suspend the bar clock shows the time
+   from before suspend for up to a minute
+42. `quickshell/…/cheatsheet/CheatSheet.qml:64` Searching the cheat sheet for a
+   shortcut typed the usual way says 'No keybinds match'
+43. `quickshell/…/idle/IdleScreen.qml:54` Idle screen still starts and keeps
+   animating behind the lock screen when the screen was locked by hand or by
+   the lid
+44. `quickshell/…/panel/StatsPanel.qml:95` Graphics section shows 'null%', '0
+   °C' and 'null MHz' when nvidia-smi fails
+45. `quickshell/…/panel/StatsPanel.qml:364` For the first 1.5 s after opening,
+   the stats panel shows CPU 0% and a yellow load average
+46. `quickshell/…/panel/StatsPanel.qml:798` After 'End process?' the ended
+   process stays in the list while the mouse is over it
+47. `quickshell/…/powermenu/PowerMenu.qml:84` A click on a power tile while the
+   menu is fading out reboots or shuts down 3 s later with no menu on screen
+48. `quickshell/…/services/Media.qml:28` Pressing the Play key within 2.5 s of
+   skipping a paused track is undone immediately
+49. `quickshell/…/services/Network.qml:16` A USB-tethered phone or USB network
+   adapter is shown as 'Not connected'
+50. `quickshell/…/services/Network.qml:65` "Scan again" clears a half-typed
+   Wi-Fi password and usually starts no new scan
+51. `quickshell/…/services/Recorder.qml:26` The microphone switch silently
+   turns itself off on a shell reload
+52. `quickshell/…/services/sysstats.sh:51` An open stats panel keeps the RTX
+   3050 awake for as long as it stays open
+53. `rmpc/…/config.ron:85` The rmpc Rescan key (Ctrl+Shift+U) is taken by kitty
+   and never reaches rmpc
+54. `rmpc/…/config.ron:138` The rmpc key C (jump to the current song) does
+   nothing since rmpc 0.12
+55. `scripts/iisc-vpn.sh:71` `iisc-vpn setup` deletes the working VPN before
+   the new one is complete, then says "nothing was saved"
+56. `scripts/layout-mode.sh:32` The README recovery step for 'odd gaps' does
+   nothing when the saved mode is already spaced
+57. `scripts/lockdir.sh:151` Unlock does not give the folder back "exactly as
+   it was": group-write and setgid bits and extended attributes are lost
+58. `scripts/update.sh:64` A failed AUR check is reported as 'Everything is up
+   to date'
+59. `scripts/update.sh:70` An `update` run in which only AUR packages are
+   upgraded no longer counts as the last update (regression from today's fix)
+60. `scripts/wallpaper.sh:71` Wallpapers with names like 'my%20dog.png' never
+   get a thumbnail, and every opening of the reel reloads all pictures
+61. `system/APPS.md:8` Teams no longer runs under XWayland: the package dropped
+   the flag, so the documented decision is silently undone
+62. `system/SYSTEM-PROFILE.md:78` The system profile says standalone Wine is
+   not installed, but it is
+63. `zsh/SHELL-CHEATSHEET.md:105` The cheat sheet says `extract` unpacks .rar,
+   but it fails here
+
 ---
 
 ## 7. How to verify changes
@@ -945,6 +1081,12 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-27** — Third code review (10 reviewers + 6 verifiers, Opus 5.6,
+  high effort; read-only): 51 new bugs, listed with the 12 open ones in §6.1.
+  Nothing fixed yet. No. 59 is a regression from today's update.sh change (an
+  AUR-only update isn't counted as the last update). Not exercised by anyone:
+  real suspend/resume, lock, lid, Bluetooth, VPN, Wi-Fi failures, tray menus.
 
 - **2026-12-27** — Code review of the whole repo (two agent runs, Sonnet 5.6),
   27 findings fixed; each fix tested on scratch copies, old vs new code, unless
