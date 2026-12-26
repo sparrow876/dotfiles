@@ -944,6 +944,19 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-26** — ACC stutter follow-up: the user had the thermal paste
+  redone and reports stable frame rates in ACC. Measured after the first
+  session on that boot (GameMode on 21:30:39 → off 21:38:05, 446 s incl.
+  loading): package throttle 151,766 ms, 56,534 events, longest 49 ms, core 0
+  97,864 ms = ~34 % of the session, against ~72 min in ~2–3 h (40–60 %) on
+  2026-12-10. So better, but the CPU still reaches its 100 °C limit; one short
+  session, not a matched comparison. Idle afterwards 53 °C, counters still.
+  Next step only if stutter returns: lower fps cap, or the fan / power-limit
+  options (each needs a root step). Built-in webcam still absent from USB
+  after three reboots that day. obs-studio 33.0.3 installed: VAAPI, QuickSync
+  and NVENC all offered, VAAPI H.264/HEVC test encode fine; the dGPU sleeps
+  again (RTD3 enabled, suspended) on kernel 7.3.9 with OBS closed.
+
 - **2026-12-26** — obs-studio added to packages/pacman.txt (user request;
   the user installs it). Official extra package 33.0.3, new deps: cef,
   libdatachannel, libjuice, qrcodegencpp-cmake, rnnoise. Not set up or
