@@ -944,6 +944,14 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-26** — obs-studio added to packages/pacman.txt (user request;
+  the user installs it). Official extra package 33.0.3, new deps: cef,
+  libdatachannel, libjuice, qrcodegencpp-cmake, rnnoise. Not set up or
+  tested yet. After the install, check: screen capture through the portal
+  (xdg-desktop-portal-hyprland), hardware encoding on the Intel GPU
+  (intel-media-driver is installed), dGPU back to sleep after closing OBS.
+  Virtual camera would need v4l2loopback-dkms + linux-headers (not added).
+
 - **2026-12-24** — Neovim: Space c s turns the suggestions popup on/off
   outside CP mode too (user request). `vim.g.suggestions_off`, read by
   blink's `completion.menu.auto_show` next to the CP check; global, resets
