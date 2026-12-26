@@ -55,6 +55,10 @@ The folder becomes one encrypted file, $(esc "$name").locked.
   if run "Locking “$(esc "$name")”…" "$pw" "$target"; then
     notify-send -a "$TITLE" -i changes-prevent "Locked $name" \
       "Now $(esc "$name").locked. Right-click it → Unlock to open it again."
+  elif (($? == 3)); then   # the .locked file is fine, removing the folder wasn't
+    error "“$(esc "$name")” was locked, but not cleanly:
+$(reason)"
+    exit 1
   else
     error "Couldn't lock “$(esc "$name")”:
 $(reason)"
