@@ -19,7 +19,7 @@ move with every update; if a version matters, ask the owner for
 - **Other:** Wi-Fi, Bluetooth, microphone. **No working webcam** (hardware fault).
 
 ## Operating system
-- Arch Linux (rolling), kernel **7.3.9**, glibc **2.44**, systemd 262,
+- Arch Linux (rolling), kernel **7.3.11**, glibc **2.44**, systemd 263,
   systemd-boot, **Secure Boot off** (unsigned/DKMS kernel modules can load).
 - Packages: pacman + AUR (yay); multilib enabled (32-bit libraries available).
 - **AppImage:** works (fuse2 installed). **Flatpak, Snap, Docker, Podman,
@@ -74,8 +74,8 @@ move with every update; if a version matters, ask the owner for
 - **Installed:**
   - Steam with Proton, plus GE-Proton (via ProtonUp-Qt);
   - GameMode and MangoHud;
-  - an 8BitDo controller (xpad, XInput).
-- **Not installed:** standalone Wine.
+  - an 8BitDo controller (xpad, XInput);
+  - standalone Wine, for Windows programs that aren't games.
 - **Anti-cheat:** games with **kernel-level anti-cheat** (e.g. Valorant, League
   of Legends) do not run on Linux. EAC and BattlEye games run only if the
   developer enabled Proton support.
@@ -94,7 +94,7 @@ move with every update; if a version matters, ask the owner for
    AppImage → yes. Flatpak/Snap/Docker only → yes after installing that tool.
    Only .deb/.rpm → usually repackaged in the AUR; otherwise extract it.
 3. **Windows-only:** games → Steam Proton (check ProtonDB). Other apps → Wine
-   (installable; check the WineHQ AppDB). Kernel-level anti-cheat → no.
+   (installed; check the WineHQ AppDB). Kernel-level anti-cheat → no.
 4. **GUI:** a Wayland-native or X11 app → yes (via XWayland). Apps that rely on
    GNOME Shell, KDE Plasma or KWin parts → partial or no. Apps that need X11
    global hotkeys, other windows' input or screen capture via X APIs (xdotool,

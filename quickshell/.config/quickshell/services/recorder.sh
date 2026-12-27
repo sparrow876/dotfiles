@@ -39,16 +39,22 @@ app="Screen recording"
 log=$(mktemp -p "${XDG_RUNTIME_DIR:-/tmp}" recorder.XXXXXX)
 trap 'rm -f "$log"' EXIT
 
-saved_replays() {     # gpu-screen-recorder prints each saved file's path
+# Replay mode: gpu-screen-recorder prints each saved file's path. Whoever reads
+# that must outlive it, also when everything gets SIGTERM at once (logout), or
+# the recorder dies of a broken pipe. A normal recording is announced below.
+saved_replays() {
   local path
+  trap '' TERM INT
   while IFS= read -r path; do
-    [[ $path == *.mp4 ]] && "$notify_file" "$app" "Replay saved" "${path##*/}" "$path" video-x-generic open folder
+    [[ $path == *.mp4 ]] && env --default-signal=TERM,INT \
+      "$notify_file" "$app" "Replay saved" "${path##*/}" "$path" video-x-generic open folder
   done
 }
+if [[ $mode == replay ]]; then exec {out}> >(saved_replays); else exec {out}>/dev/null; fi
 # (--default-signal: bash starts background programs with SIGINT ignored)
-env --default-signal=INT setpriv --pdeathsig INT gpu-screen-recorder -v no "$@" \
-  > >(saved_replays) 2>"$log" &
+env --default-signal=INT setpriv --pdeathsig INT gpu-screen-recorder -v no "$@" >&"$out" 2>"$log" &
 rec=$!
+exec {out}>&-
 [[ -n $stopping ]] && kill -INT "$rec"
 finish "$rec"
 

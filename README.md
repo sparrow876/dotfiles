@@ -135,6 +135,7 @@ laptop's hardware. On other machines, read the GPU and hardware notes in
 `system/ROOT-STEPS.md` first.
 
 ```sh
+sudo pacman -S --needed git
 git clone https://github.com/sparrow876/dotfiles ~/dotfiles
 cd ~/dotfiles
 ```

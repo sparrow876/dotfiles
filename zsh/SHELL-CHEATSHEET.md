@@ -102,7 +102,8 @@ a file, `c` commits, `P` pushes, `p` pulls, `?` shows all keys, `q` quits.
 
 ### extract: unpack any archive
 ```sh
-extract photos.zip        # also .tar.gz, .tar.xz, .7z, .rar, .zst, ...
+extract photos.zip        # also .tar.gz, .tar.xz, .7z, .zst, ...
+7z x photos.rar           # .rar files: with 7-Zip
 ```
 
 ### fastfetch

@@ -67,8 +67,9 @@ findmnt /.snapshots                                # should show [/@snapshots]
 ### 1.3 Snapshot limits and access
 
 ```sh
-# No hourly snapshots of / (pacman snapshots are enough); keep the last 10 pairs.
-sudo snapper -c root set-config TIMELINE_CREATE=no NUMBER_LIMIT=10 NUMBER_LIMIT_IMPORTANT=5 ALLOW_GROUPS=wheel SYNC_ACL=yes
+# No hourly snapshots of / (pacman snapshots are enough); keep the last 10 pairs
+# (NUMBER_LIMIT counts single snapshots, and every pacman run makes two).
+sudo snapper -c root set-config TIMELINE_CREATE=no NUMBER_LIMIT=20 NUMBER_LIMIT_IMPORTANT=5 ALLOW_GROUPS=wheel SYNC_ACL=yes
 sudo pacman -S --needed snap-pac               # from now on every pacman run is snapshotted
 sudo systemctl enable --now snapper-cleanup.timer
 snapper -c root list                           # works without sudo thanks to ALLOW_GROUPS
@@ -122,9 +123,11 @@ Then, to turn it back into an ordinary folder:
 
 Before every package update snap-pac saves a "pre" snapshot of `/`. If an update
 breaks the system, you swap the broken root subvolume `@` for a copy of that "pre"
-snapshot and reboot. Your home folder isn't touched. Only `/boot` (the EFI partition,
-which holds the kernel image) isn't part of the snapshot, so if the bad update
-included a new kernel, you reinstall the old kernel once after rolling back.
+snapshot and reboot. Your home folder isn't touched. `/boot` (the EFI partition,
+which holds the kernel image) isn't part of the snapshot, so **before rebooting** you
+also put back the kernel that belongs to the snapshot, from pacman's package cache (no
+internet needed). Without that, a rollback across a kernel update stops in
+"emergency mode": the old system has no modules for the new kernel.
 Find the snapshot number with `snapper -c root list` (look for the `pre` entry whose
 description is the bad pacman command; times are local). Then, from a TTY or an Arch
 live USB:
@@ -135,14 +138,23 @@ sudo mount --mkdir -o subvolid=5 /dev/nvme0n1p2 /mnt/btrfs-top
 sudo mv /mnt/btrfs-top/@ /mnt/btrfs-top/@broken
 sudo btrfs subvolume snapshot /mnt/btrfs-top/@snapshots/$N/snapshot /mnt/btrfs-top/@
 sudo rm -f /mnt/btrfs-top/@/var/lib/pacman/db.lck       # the snapshot was taken mid-update, so it holds pacman's lock; remove it or pacman won't run
-sudo umount /mnt/btrfs-top && reboot
-# After reboot, ONLY if that update changed the `linux` package
-# (check: grep -E 'upgraded linux ' /var/log/pacman.log | tail -3):
-sudo pacman -S linux && reboot     # reinstalls the snapshot's kernel version + rebuilds the UKI
+sudo umount /mnt/btrfs-top
+
+# Put the snapshot's kernel back (always do this; it does no harm if the kernel didn't change):
+sudo mount --mkdir -o subvol=@ /dev/nvme0n1p2 /mnt/new            # the restored system
+sudo mount -o subvol=@pkg /dev/nvme0n1p2 /mnt/new/var/cache/pacman/pkg   # pacman's package cache
+sudo mount -o subvol=@log /dev/nvme0n1p2 /mnt/new/var/log
+sudo mount /dev/nvme0n1p1 /mnt/new/boot                           # the EFI partition
+sudo arch-chroot /mnt/new sh -c 'SNAP_PAC_SKIP=y pacman -U "/var/cache/pacman/pkg/linux-$(pacman -Q linux | cut -d" " -f2)-x86_64.pkg.tar.zst"'   # that version's kernel + rebuilds the UKI
+sudo umount -R /mnt/new && reboot
+
 # Once everything works again, delete the broken copy (-R also deletes the subvolumes
 # inside it, such as var/lib/machines, which would otherwise block the delete):
 sudo mount --mkdir -o subvolid=5 /dev/nvme0n1p2 /mnt/btrfs-top && sudo btrfs subvolume delete -R /mnt/btrfs-top/@broken
 ```
+`arch-chroot` comes from `arch-install-scripts` (in `packages/pacman.txt`; the live USB
+has it). If you rebooted without the kernel step and land in emergency mode, boot the
+live USB and run just the lines from "Put the snapshot's kernel back".
 On a live USB, drop `sudo`. Restoring single files from home:
 `snapper -c home list`, then copy from `/home/.snapshots/<N>/snapshot/<user>/...`.
 
@@ -543,3 +555,24 @@ turns off its song-change notifications and keeps MPD's runtime folder.
   own MPRIS since mpdris2-rs already shows MPD in the bar).
 - Check: `systemctl --user status mpd` · logs: `journalctl --user -u mpd`.
 - **Undo:** `systemctl --user disable --now mpd.service mpdris2-rs.service`.
+
+## 17. Turn off systemd's TPM measurements (since systemd 263)
+
+This laptop boots a UKI and has a TPM chip, so systemd records what it boots in the
+TPM ("measured boot"). Nothing here uses those records (no TPM-locked disk
+encryption). Since systemd 263 four of these services fail at every boot, because
+their setup has to happen in the initramfs, and this one uses the `udev` hook
+instead of the `systemd` hook. Harmless, but `update` then always reports failed
+services, which would hide a real failure.
+
+```sh
+sudo cp /etc/kernel/cmdline /etc/kernel/cmdline.bak
+sudo sed -i '1s/[[:space:]]*$/ systemd.tpm2_measured_os=no/' /etc/kernel/cmdline   # systemd's documented off switch (man systemd)
+cat /etc/kernel/cmdline                          # one line, the new option at the end
+sudo mkinitcpio -P                               # rebuilds the UKI
+reboot
+systemctl --failed                               # empty
+```
+Undo: `sudo mv /etc/kernel/cmdline.bak /etc/kernel/cmdline && sudo mkinitcpio -P`,
+then reboot. Do that first if you ever set up disk encryption that unlocks through
+the TPM.

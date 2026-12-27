@@ -56,7 +56,7 @@ findmnt /.snapshots
 
 # --- 1.3 -------------------------------------------------------------------
 say "1.3 Root snapshot limits, snap-pac, cleanup timer"
-sudo snapper -c root set-config TIMELINE_CREATE=no NUMBER_LIMIT=10 \
+sudo snapper -c root set-config TIMELINE_CREATE=no NUMBER_LIMIT=20 \
   NUMBER_LIMIT_IMPORTANT=5 ALLOW_GROUPS=wheel SYNC_ACL=yes
 sudo pacman -S --needed --noconfirm snap-pac
 sudo systemctl enable --now snapper-cleanup.timer
