@@ -12,9 +12,7 @@ qs_lock="$HOME/.local/share/quickshell-lockscreen"
 theme="${1:-${LOCK_THEME:-winter}}"
 
 # Already locked? Don't start a second lock screen.
-# (anchored to the start of the command line, so e.g. `nvim .../lock_shell.qml`
-# doesn't count as "locked")
-pgrep -f '^([^ ]*/)?(quickshell|qs) .*quickshell-lockscreen/lock_shell\.qml' >/dev/null && exit 0
+"$(dirname "$(realpath "$0")")/is-locked.sh" && exit 0
 
 if [[ ! -f $qs_lock/lock_shell.qml ]]; then
   notify-send -a "Lock screen" -i system-lock-screen "Lock screen not set up yet" \

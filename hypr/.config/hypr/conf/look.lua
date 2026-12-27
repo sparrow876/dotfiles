@@ -83,6 +83,9 @@ hl.config({
         allow_session_lock_restore = true,  -- recover if the lock screen crashes
         animate_manual_resizes   = true,    -- tiles glide when resized
         animate_mouse_windowdragging = false,
+        -- a key press always turns the screen on, even if hypridle missed that
+        -- you're back (not the mouse: it would light the panel of a closed lid)
+        key_press_enables_dpms   = true,
         vrr                      = 0,       -- panel has no VRR (see monitors.lua)
     },
 

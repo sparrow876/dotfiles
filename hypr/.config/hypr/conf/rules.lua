@@ -42,8 +42,8 @@ local centered_apps = {
     "xdg-desktop-portal-gtk",      -- file picker (Open / Save)
     "org.pulseaudio.pavucontrol",
     "nm-connection-editor",
-    "org.blueman.Manager",
-    "protonvpn-app",
+    "org.blueman.Manager", "blueman-manager",      -- (GTK 3 apps report the program's name)
+    "protonvpn-app", "proton.vpn.app.gtk",
     "org.localsend.localsend_app",
     ".*polkit.*",                  -- password prompts (hyprpolkitagent)
     "hyprland-share-picker",       -- screen-share picker
