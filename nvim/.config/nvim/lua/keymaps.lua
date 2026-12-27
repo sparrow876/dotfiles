@@ -29,7 +29,9 @@ map("n", "<C-Right>", "<cmd>vertical resize +4<cr>", "Wider split")
 -- Buffers (open files, shown as tabs at the top): Shift + h / l
 map("n", "<S-h>", "<cmd>bprevious<cr>", "Previous buffer")
 map("n", "<S-l>", "<cmd>bnext<cr>", "Next buffer")
-map("n", "<leader>bd", "<cmd>bdelete<cr>", "Close buffer")
+-- (snacks' version keeps the split: plain :bdelete closes it, and with only the
+-- file tree left Neovim would quit)
+map("n", "<leader>bd", function() require("snacks.bufdelete").delete() end, "Close buffer")
 
 -- Keep the selection when indenting in visual mode
 map("v", "<", "<gv", "Indent left")
@@ -66,7 +68,7 @@ map("n", "<leader>?", function()
   vim.wo[win].wrap, vim.wo[win].linebreak = true, true
   vim.wo[win].number, vim.wo[win].relativenumber, vim.wo[win].signcolumn = false, false, "no"
   for _, key in ipairs({ "q", "<Esc>" }) do
-    vim.keymap.set("n", key, function() vim.api.nvim_win_close(win, true) end, { buffer = buf, nowait = true })
+    vim.keymap.set("n", key, function() vim.api.nvim_win_close(0, true) end, { buffer = buf, nowait = true })
   end
 end, "Cheat sheet (this help)")
 

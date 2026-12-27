@@ -39,7 +39,8 @@ return {
       -- ~/.config/clangd/config.yaml drops that flag again for C files.
       -- No automatic #include lines when completing (<bits/stdc++.h> has all).
       vim.lsp.config("clangd", {
-        cmd = { "clangd", "--header-insertion=never" },
+        -- (errors only: Neovim writes all it prints to ~/.local/state/nvim/lsp.log)
+        cmd = { "clangd", "--header-insertion=never", "--log=error" },
         init_options = { fallbackFlags = { "-std=gnu++20" } },
       })
       vim.lsp.enable("clangd")

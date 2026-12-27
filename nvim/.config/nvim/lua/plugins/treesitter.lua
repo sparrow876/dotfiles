@@ -15,7 +15,12 @@ return {
       group = vim.api.nvim_create_augroup("rice-treesitter", { clear = true }),
       callback = function(args)
         if vim.bo[args.buf].filetype == "tex" then return end
-        if pcall(vim.treesitter.start, args.buf) then
+        if not pcall(vim.treesitter.start, args.buf) then return end
+        -- its indentation only where it has rules for the language; YAML is
+        -- better off with Neovim's own
+        local ft = vim.bo[args.buf].filetype
+        local lang = vim.treesitter.language.get_lang(ft) or ft
+        if lang ~= "yaml" and vim.treesitter.query.get(lang, "indents") then
           vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
         end
       end,

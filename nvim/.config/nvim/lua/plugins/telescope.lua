@@ -30,6 +30,7 @@ return {
       },
       pickers = {
         find_files = { find_command = { "fd", "--type", "f", "--hidden", "--exclude", ".git" } },
+        live_grep = { additional_args = { "--hidden", "--glob", "!.git" } },
       },
     })
     pcall(telescope.load_extension, "fzf")

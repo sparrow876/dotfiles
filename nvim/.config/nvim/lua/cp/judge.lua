@@ -23,6 +23,34 @@ M.default_tl = 5000      -- ms, CP Editor's default time limit
 M.output_limit = 500000  -- characters, CP Editor's "Output Length Limit"
 M.checker_tl = 30000     -- ms, a custom checker still running then is stopped
 
+-- Compilers run as their own process group: g++ starts cc1plus, as, ld, and
+-- stopping only g++ would leave those running. SIGTERM lets g++ remove its
+-- temporary files.
+local function stop_compiler(obj) pcall(vim.uv.kill, -obj.pid, 15) end
+
+-- Is exe the program compiled from src as it is on disk now? A small file next
+-- to the program says which version of src (time, size) it was made from.
+local function version(src)
+  local s = vim.uv.fs_stat(src)
+  return s and ("%d.%09d %d"):format(s.mtime.sec, s.mtime.nsec, s.size)
+end
+local function set_version(exe, v)
+  if not v then return os.remove(exe .. ".src") end
+  local f = io.open(exe .. ".src", "w")
+  if f then
+    f:write(v)
+    f:close()
+  end
+end
+function M.up_to_date(exe, src)
+  if not vim.uv.fs_stat(exe) then return false end
+  local f = io.open(exe .. ".src", "r")
+  if not f then return false end
+  local v = f:read("*a")
+  f:close()
+  return v == version(src)
+end
+
 -- Where the compiled program goes: ~/.cache/nvim/cp/<hash of the path>/A
 function M.exe_path(src)
   return ("%s/cp/%s/%s"):format(vim.fn.stdpath("cache"), vim.fn.sha256(src):sub(1, 12), vim.fn.fnamemodify(src, ":t:r"))
@@ -34,7 +62,7 @@ function M.kill_compile(log)
   if not compiling then return end
   local obj = compiling
   compiling = nil
-  pcall(obj.kill, obj, 9)
+  stop_compiler(obj)
   if log then log("error", "Compiler", "Compilation is killed") end
 end
 
@@ -45,13 +73,16 @@ function M.compile(src, exe, log, done)
   vim.fn.mkdir(vim.fs.dirname(exe), "p")
   local cmd = vim.list_extend(vim.deepcopy(M.compiler), { "-fdiagnostics-color=never", src, "-o", exe, "-I", dir })
   log("info", "Compiler", "Compilation has started")
+  local compiled = version(src) -- (src may be saved again while this runs)
+  set_version(exe, nil)
   local obj
   local ok, err = pcall(function()
-    obj = vim.system(cmd, { text = true, cwd = dir }, vim.schedule_wrap(function(r)
+    obj = vim.system(cmd, { text = true, cwd = dir, detach = true }, vim.schedule_wrap(function(r)
       if compiling ~= obj then return end -- killed or replaced
       compiling = nil
       local msgs = r.stderr or ""
-      if r.code == 0 then
+      if r.code == 0 and r.signal == 0 then
+        set_version(exe, compiled)
         log("info", "Compiler", "Compilation has finished")
         if msgs ~= "" then log("warn", "Compile Warnings", msgs) end
         done(true, msgs)
@@ -69,20 +100,32 @@ function M.compile(src, exe, log, done)
   compiling = obj
 end
 
--- Raise the stack limit, then become the program (exec: same process, so
--- killing it kills the program)
-M.SH_RUN = 'ulimit -s unlimited 2>/dev/null || ulimit -s "$(ulimit -Hs)" 2>/dev/null; exec "$0"'
+-- Limits set before a program starts (shell code). Memory: the problem's own
+-- limit (mem, in MB; 1 GB if unknown) plus 256 MB. The stack may use all of
+-- that, up to 1 GB: deep recursion works, endless recursion crashes at once
+-- instead of filling the laptop's RAM.
+M.default_mem = 1024
+function M.limits(mem)
+  local mb = (mem or M.default_mem) + 256
+  local stack = ('ulimit -s %d 2>/dev/null || ulimit -s "$(ulimit -Hs)" 2>/dev/null; '):format(math.min(mb, 1024) * 1024)
+  -- the sanitizers reserve terabytes of address space, so no memory limit then
+  if table.concat(M.compiler, " "):find("-fsanitize", 1, true) then return stack end
+  return stack .. ("ulimit -v %d; "):format(mb * 1024)
+end
 
 -- Run exe on one input. on_done({ code, signal, ms, out, err, tle, ole }) runs
 -- in the main loop. Returns the process (for killing) or nil, error.
-function M.run(exe, dir, input, tl, on_done)
+function M.run(exe, dir, input, tl, mem, on_done)
   local out, outlen, err, errlen = {}, 0, {}, 0
   local tle, ole = false, false
   local obj
   local timer = vim.uv.new_timer()
   local t0 = vim.uv.hrtime()
+  -- exec: the program replaces the shell, so killing obj kills the program.
+  -- ulimit -t (seconds of CPU) stops it even if Neovim itself is gone.
+  local sh = M.limits(mem) .. ('ulimit -t %d; exec "$0"'):format(math.ceil(tl / 1000) + 2)
   local ok, e = pcall(function()
-    obj = vim.system({ "sh", "-c", M.SH_RUN, exe }, {
+    obj = vim.system({ "sh", "-c", sh, exe }, {
       cwd = dir,
       stdin = input,
       stdout = function(_, data)
@@ -127,7 +170,7 @@ end
 -- Checkers: how the output is compared with Expected.
 M.checkers = {
   { "trailing", "Ignore trailing spaces (CP Editor's default)" },
-  { "strict", "Strict: exactly the same text" },
+  { "strict", "Strict: exactly the same text (a newline at the very end is optional)" },
   { "wcmp", "Words: same words, spacing ignored (testlib wcmp)" },
   { "ncmp", "Integers: same numbers, spacing ignored (testlib ncmp)" },
   { "rcmp4", "Real numbers, error up to 1e-4 (testlib rcmp4)" },
@@ -203,7 +246,7 @@ end
 
 local builtin = {
   trailing = trailing,
-  strict = function(out, ans) return norm(out) == norm(ans) end,
+  strict = function(out, ans) return (norm(out):gsub("\n$", "")) == (norm(ans):gsub("\n$", "")) end,
   wcmp = pairwise(function(a, b) return a == b end),
   ncmp = pairwise(function(a, b)
     local p = int(a)
@@ -232,7 +275,7 @@ function M.kill_checkers(log)
   local any = next(checking) ~= nil or next(building) ~= nil
   for obj in pairs(checking) do pcall(obj.kill, obj, 9) end
   for _, job in pairs(building) do
-    pcall(job.obj.kill, job.obj, 9)
+    stop_compiler(job.obj)
     os.remove(job.tmp)
   end
   checking, building = {}, {}
@@ -247,9 +290,11 @@ local function build(path, exe, log, done)
     return
   end
   local job = { waiting = { done }, tmp = ("%s.tmp%d"):format(exe, vim.uv.os_getpid()) }
+  local compiled = version(path)
   local function finish(ok, msg)
     building[exe] = nil
     if ok then ok, msg = vim.uv.fs_rename(job.tmp, exe) end
+    if ok then set_version(exe, compiled) end
     if not ok then
       os.remove(job.tmp)
       log("error", "Checker", "The checker didn't compile:\n" .. tostring(msg))
@@ -260,9 +305,9 @@ local function build(path, exe, log, done)
   log("info", "Checker", "Compiling the checker")
   local cmd = vim.list_extend(vim.deepcopy(M.compiler), { "-fdiagnostics-color=never", path, "-o", job.tmp, "-I", vim.fs.dirname(path) })
   building[exe] = job
-  local ok, obj = pcall(vim.system, cmd, { text = true }, vim.schedule_wrap(function(r)
+  local ok, obj = pcall(vim.system, cmd, { text = true, detach = true }, vim.schedule_wrap(function(r)
     if building[exe] ~= job then return end -- killed
-    finish(r.code == 0, r.stderr or "")
+    finish(r.code == 0 and r.signal == 0, r.stderr or "")
   end))
   if not ok then return finish(false, obj) end
   job.obj = obj
@@ -314,8 +359,7 @@ local function custom(path, input, out, ans, log, cb)
   end
   if not path:match("%.cpp$") and not path:match("%.cc$") then return run(path) end
   local exe = M.exe_path(path) .. "-checker"
-  local src, bin = vim.uv.fs_stat(path), vim.uv.fs_stat(exe)
-  if bin and bin.mtime.sec >= src.mtime.sec then return run(exe) end
+  if M.up_to_date(exe, path) then return run(exe) end
   build(path, exe, log, function(ok)
     if ok then run(exe) else cb(nil) end
   end)

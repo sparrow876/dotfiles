@@ -80,9 +80,12 @@ end
 -- Show a buffer in a panel window (winfixbuf is lifted just for this)
 local function set_buf(win, buf)
   if not api.nvim_win_is_valid(win) or api.nvim_win_get_buf(win) == buf then return end
+  local diff = vim.wo[win].diff -- (belongs to the old buffer: carry it over)
+  if diff then api.nvim_win_call(win, function() vim.cmd("diffoff") end) end
   vim.wo[win].winfixbuf = false
   api.nvim_win_set_buf(win, buf)
   style(win, false)
+  if diff then api.nvim_win_call(win, function() vim.cmd("diffthis") end) end
 end
 
 function M.is_open()

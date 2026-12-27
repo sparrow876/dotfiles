@@ -8,7 +8,8 @@
 --   * $ pairs only in tex/markdown, and only where math can start: after a
 --     space, the line start or an opening bracket. So "5$", "x$" (closing your
 --     own $) and "\$" (a literal dollar) never get an extra $.
---   * in LaTeX, ` and ' are not paired (``quotes'' would fight it)
+--   * in LaTeX, ` and ' are not paired (``quotes'' would fight it), nor is the
+--     { of \end{: typing its } yourself is what un-indents the line
 -- No extra keys are added (fast-wrap's ALT + e would clash with Hyprland).
 return {
   "windwp/nvim-autopairs",
@@ -28,6 +29,12 @@ return {
       for _, rule in ipairs(npairs.get_rules(char)) do
         rule.not_filetypes = vim.list_extend(rule.not_filetypes or {}, tex)
       end
+    end
+
+    for _, rule in ipairs(npairs.get_rules("{")) do
+      rule:with_pair(function(o)
+        if vim.tbl_contains(tex, vim.bo[o.bufnr].filetype) and o.line:sub(1, o.col - 1):match("\\end$") then return false end
+      end, 1)
     end
 
     npairs.add_rules({ -- (also re-applies the change above to open buffers)

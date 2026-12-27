@@ -17,7 +17,7 @@ local companion = require("cp.companion")
 local M = { on = false }
 -- Problems from the browser go to M.root/<site>/<contest>/ (change it here)
 M.root = vim.fn.expand("~/cp")
-local P      -- the problem in the panel: { src, path, dir, base, exe, tests, sel, tl, checker, custom, name, url, tick }
+local P      -- the problem in the panel: { src, path, dir, base, exe, tests, sel, tl, mem, checker, custom, name, url, tick }
 local srcwin -- the window with the code
 local group = api.nvim_create_augroup("rice-cp", { clear = true })
 local running, batch = {}, 0 -- programs running now; batch number (bumped by kill)
@@ -38,7 +38,7 @@ local function is_source(buf)
 end
 
 local function save_settings()
-  tests.save_settings(P.path, { tl = P.tl, checker = P.checker, custom = P.custom, name = P.name, url = P.url })
+  tests.save_settings(P.path, { tl = P.tl, mem = P.mem, checker = P.checker, custom = P.custom, name = P.name, url = P.url })
 end
 
 -- templates/cp.cpp: its lines and where /*cursor*/ was (row 1-based, col 0-based;
@@ -64,18 +64,17 @@ end
 
 -- Show buf's problem in the panel
 local function bind(buf, force)
-  if P and P.src == buf and not force then return end
-  if P then tests.write_all(P) end
   local path = vim.fs.normalize(api.nvim_buf_get_name(buf))
+  if P and P.src == buf and P.path == path and not force then return end
+  if P then tests.write_all(P) end
   local s = tests.settings(path)
   P = {
     src = buf, path = path, dir = vim.fs.dirname(path), base = vim.fn.fnamemodify(path, ":t:r"),
     exe = judge.exe_path(path), tests = {}, sel = 1,
-    tl = s.tl or judge.default_tl, checker = s.checker or "trailing", custom = s.custom, name = s.name, url = s.url,
+    tl = s.tl or judge.default_tl, mem = s.mem, checker = s.checker or "trailing", custom = s.custom, name = s.name, url = s.url,
   }
   -- a program compiled earlier (even in another session) from this saved code counts as up to date
-  local exe, src = vim.uv.fs_stat(P.exe), vim.uv.fs_stat(path)
-  if exe and src and exe.mtime.sec >= src.mtime.sec and not vim.bo[buf].modified then
+  if judge.up_to_date(P.exe, path) and not vim.bo[buf].modified then
     P.tick = api.nvim_buf_get_changedtick(buf)
   end
   ui.detach()
@@ -222,7 +221,7 @@ local function run_tests(which, keep_log)
   local my, pending = batch, #list
   for _, i in ipairs(list) do
     local input, ans = tests.text(p.tests[i].inbuf), tests.text(p.tests[i].ansbuf)
-    local obj, err = judge.run(p.exe, p.dir, input, p.tl, function(r)
+    local obj, err = judge.run(p.exe, p.dir, input, p.tl, p.mem, function(r)
       if my ~= batch then return end -- killed
       running[i] = nil
       judge_one(p, i, r, input, ans, function()
@@ -276,7 +275,7 @@ function M.terminal()
       border = "rounded", title = " " .. vim.fn.fnamemodify(p.path, ":t") .. ": type the input, Ctrl+D ends it ",
       title_pos = "center",
     })
-    local sh = 'ulimit -s unlimited 2>/dev/null; "$0"; code=$?; '
+    local sh = "(" .. judge.limits(p.mem) .. 'exec "$0"); code=$?; '
       .. 'printf "\\n[Program finished with exit code %d. Press Enter to close]" "$code"; read -r _'
     local job = vim.fn.jobstart({ "sh", "-c", sh, p.exe }, { term = true, cwd = p.dir })
     -- closing the window (:q) ends the program too, or it would run on unseen
@@ -415,7 +414,15 @@ local function problem_key(url)
     local id, letter = url:match(pat)
     if id then return "codeforces:" .. id .. letter:upper() end
   end
-  return (url:gsub("[?#].*$", ""):gsub("/+$", ""))
+  -- keep the query: on some sites it's what names the problem (USACO ?cpid=963,
+  -- Timus ?num=1000). Only the page's language and tab don't matter.
+  local page, query = url:gsub("#.*$", ""):match("^([^?]*)%??(.*)$")
+  local keep = {}
+  for part in query:gmatch("[^&]+") do
+    if not (part:match("^lang=") or part:match("^locale=") or part:match("^tab=")) then keep[#keep + 1] = part end
+  end
+  page = page:gsub("/+$", "")
+  return #keep > 0 and page .. "?" .. table.concat(keep, "&") or page
 end
 
 local function problem_place(p)
@@ -470,6 +477,7 @@ local function on_problem(p)
   if not had then tests.write_files(dir, base, p.tests) end
   local s = tests.settings(path)
   s.tl = tonumber(p.timeLimit) or s.tl
+  s.mem = tonumber(p.memoryLimit) or s.mem
   s.name, s.url = p.name, p.url
   tests.save_settings(path, s)
   local win = code_window()
@@ -546,6 +554,10 @@ function M.enable()
     srcwin = win
     bind(ev.buf)
   end)
+  -- :saveas / :file: the same code under a new name is another problem
+  au("BufFilePost", function(ev)
+    if P and P.src == ev.buf and is_source(ev.buf) then bind(ev.buf) end
+  end)
   -- closing a panel window, or the last code window, turns CP mode off
   au("WinClosed", function(ev)
     local w = tonumber(ev.match)
@@ -570,7 +582,10 @@ function M.enable()
   end)
   au("VimResized", ui.resize)
   au("ColorScheme", ui.highlights)
-  au("VimLeavePre", function() if P then tests.write_all(P) end end)
+  au("VimLeavePre", function()
+    if P then tests.write_all(P) end
+    kill(true) -- nothing may keep running once Neovim is gone
+  end)
 
   -- the C++ file you're in, or an empty panel that waits for one
   if is_source(buf) then bind(buf, true) else render() end

@@ -86,7 +86,7 @@ in colour. To see them typeset, open the file in **Obsidian**, which is what a
 double-click on a `.md` file opens.
 
 In the Telescope finder: type to filter, `Ctrl + j/k` or arrows to move,
-Enter to open, `Esc` to close.
+Enter to open, `Esc` twice (or `Ctrl + c`) to close.
 
 ## 6. Code help (language servers)
 
@@ -215,10 +215,13 @@ the first failed test is shown. Compiler errors are also in the quickfix list:
 
 **Compiler:** `g++ -std=gnu++20 -O2 -Wall -DLOCAL`. `-DLOCAL` means code
 between `#ifdef LOCAL` and `#endif` (debug prints) runs here but not on the
-judge. Programs get an unlimited stack, so deep recursion doesn't crash.
+judge. The stack is as large as the memory limit (up to 1 GB), so deep recursion
+works. The memory limit is the problem's own plus 256 MB (1 GB + 256 MB when it
+isn't known); a program that needs more crashes (**RE**).
 
 **Checkers** (`Space p j`): ignore trailing spaces (default: lines must match,
-spaces at line ends and blank lines at the end don't count) · strict · words
+spaces at line ends and blank lines at the end don't count) · strict (only a
+newline at the very end is optional) · words
 (any spacing) · integers · real numbers with error 1e-4 / 1e-6 / 1e-9 · YES/NO
 in any case · your own [testlib](https://github.com/MikeMirzayanov/testlib)
 checker (`checker.cpp` with `testlib.h` next to it, compiled for you).
@@ -262,7 +265,7 @@ n × m table; that's `vec<int>(n, m, 0)`.
 
 | Command | Does |
 |---------|------|
-| `:Lazy` | plugin manager: `U` update all, `S` sync to `lazy-lock.json`, `q` close |
+| `:Lazy` | plugin manager: `U` update all, `R` restore the versions in `lazy-lock.json`, `q` close |
 | `:Mason` | language servers |
 | `:checkhealth` | diagnose problems |
 | `:TSUpdate` | update syntax-highlighting parsers |
