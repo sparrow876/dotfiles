@@ -903,8 +903,8 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   until the menu shows. Confirmed 18:28: user stayed on workspace 1 while it
   loaded → started fine, fullscreen smooth, kept running hidden afterwards.
 - Open items: rclone sign-in (`rclone config`), Teams/Vesktop call pop-out
-  titles for the `call-popouts` rule, Vesktop theme visual check, one
-  suspend/resume test with NVIDIA. (Docked lid-close test dropped: the user
+  titles for the `call-popouts` rule, Vesktop theme visual check.
+  (Docked lid-close test dropped: the user
   never docks, 2026-11-24; scripts/lid.sh's docked branch stays, untested.)
 - Notification history is capped at 100 (oldest dropped).
 
@@ -971,8 +971,10 @@ root cause, fix, files.
     for 30 s at 0 % so the GPU can sleep, connected wired device first,
     `nmcli device wifi rescan` instead of toggling the scanner.
   - Idle: is-locked.sh, idle-locked.sh (new); see §2.6. After the reboot
-    the user reports lock and lid work; the kernel counted no suspend in that
-    boot (plugged in), so suspend/resume with the new rules is still untested.
+    the user reports lock and lid work; on battery, closing the
+    lid suspended (s2idle, 2 min) and opening it resumed: Wi-Fi, sound, 144 Hz
+    and the bar came back, no NVIDIA errors. Not tried: the 20 min battery
+    suspend and the locked-over-fullscreen case.
   - Scripts: replacements like `${x//</'&lt;'}` must be quoted (bash 5.2+: a bare
     & is the match); `nmcli connection edit` writes typed lines to
     `$XDG_CACHE_HOME/nmcli-history`, so it gets an impossible cache folder;
