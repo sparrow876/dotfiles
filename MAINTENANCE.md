@@ -956,6 +956,16 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-28** — Dropdown terminal (ALT + `) opened without keyboard focus.
+  - Cause: Hyprland only focuses a special workspace's window if the pointer is
+    over it or it had focus before; a freshly launched one got no focus at all.
+  - Fix (`conf/keybinds.lua`): the bind focuses it on every show, and a
+    `window.open` hook does so on first launch. The focus dispatcher also moves
+    the pointer into the dropdown.
+  - Tested: first launch, hide/show, moved to another workspace, pointer nudged
+    outside. `wtype` does not trigger Hyprland binds: test a bind by running its
+    function with `hyprctl eval`.
+
 - **2026-12-28** — All 63 bugs from the 2026-12-27 reviews fixed (commits of
   this date; details per bug in `.private/review-2026-12-27.json`). Tested in
   scratch copies unless noted.

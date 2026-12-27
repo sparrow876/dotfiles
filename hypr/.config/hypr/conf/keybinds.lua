@@ -27,32 +27,43 @@ bind(mod .. " + SHIFT + F", exec(os.getenv("HOME") .. "/dotfiles/scripts/find-fi
 -- Dropdown terminal: a kitty (class "dropterm") living on the special workspace
 -- "dropterm". Launched on first use; afterwards ALT + ` just shows/hides it and the
 -- session keeps running. Placement/size: rules.lua. DROPTERM=1 skips fastfetch.
+-- It always gets the keyboard when it appears: Hyprland by itself only focuses it
+-- if the pointer is over it or it had the focus before.
 local function dropterm_window()
     for _, w in ipairs(hl.get_windows()) do
         if w.class == "dropterm" then return w end
     end
 end
-bind(mod .. " + grave", function()
+local function dropterm_shown()
+    local s = hl.get_active_special_workspace()
+    return s and s.name == "special:dropterm"
+end
+local function dropterm_toggle()
     local term = dropterm_window()
     -- The window rule only applies when the terminal opens: if it was moved to
     -- another workspace since, bring it back instead of toggling an empty one
     local away = term and term.workspace and term.workspace.name ~= "special:dropterm"
-    if term and not away then
-        hl.dispatch(hl.dsp.workspace.toggle_special("dropterm"))
+    if term and not away and dropterm_shown() then
+        hl.dispatch(hl.dsp.workspace.toggle_special("dropterm"))   -- hide
         return
     end
     if away then
         hl.dispatch(hl.dsp.window.move({ workspace = "special:dropterm", window = term, follow = false }))
-    else
-        hl.exec_cmd("kitty --class dropterm -o env=DROPTERM=1")
+    elseif not term then
+        hl.exec_cmd("kitty --class dropterm -o env=DROPTERM=1")    -- focused below, once open
     end
-    local shown = hl.get_active_special_workspace()
-    if not (shown and shown.name == "special:dropterm") then
+    if not dropterm_shown() then
         hl.dispatch(hl.dsp.workspace.toggle_special("dropterm"))
     end
-    -- If the empty dropdown was already open, the returned terminal needs focus
-    if away then hl.dispatch(hl.dsp.focus({ window = term })) end
-end, "Apps: Dropdown terminal")
+    if term then hl.dispatch(hl.dsp.focus({ window = term })) end
+end
+hl.on("window.open", function(w)
+    -- Only while the dropdown is on screen: focusing a hidden one would open it
+    if w and w.class == "dropterm" and dropterm_shown() then
+        hl.dispatch(hl.dsp.focus({ window = w }))
+    end
+end)
+bind(mod .. " + grave", dropterm_toggle, "Apps: Dropdown terminal")
 
 -- ---------------------------------------------------------------------------
 -- Windows
