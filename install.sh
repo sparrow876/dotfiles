@@ -103,6 +103,8 @@ step_packages() {
       info "Rust: stable toolchain (some AUR packages are built with cargo)"
       rustup default stable
     fi
+    # motrix also needs the musl target (see step_rust)
+    command -v rustup >/dev/null && rustup target add x86_64-unknown-linux-musl
     info "Installing ${#aur[@]} AUR packages (review each PKGBUILD diff yay shows)"
     yay -S --needed "${aur[@]}"
   fi

@@ -60,6 +60,10 @@ text/x-java=nvim-kitty.desktop
 text/x-lua=nvim-kitty.desktop
 text/x-tex=nvim-kitty.desktop
 text/csv=nvim-kitty.desktop
+text/x-makefile=nvim-kitty.desktop
+text/x-pascal=nvim-kitty.desktop
+text/x-tcl=nvim-kitty.desktop
+text/tcl=nvim-kitty.desktop
 # obsidian.desktop (formulas typeset; Neovim stays under right-click > Open With)
 text/markdown=obsidian.desktop
 # zen.desktop

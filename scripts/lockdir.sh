@@ -95,7 +95,7 @@ lock() {
   # (--no-unquote, and cd instead of tar -C, here and below: tar would read a
   # backslash in a name as an escape and could use a different folder)
   start=$(date +%s.%N)   # anything changed in the folder after this is not in the archive
-  { cd -- "$parent" && tar --no-unquote --zstd -cf - -- "$name"; } |
+  { cd -- "$parent" && tar --no-unquote --xattrs --acls --zstd -cf - -- "$name"; } |
     "${GPG[@]}" --symmetric --cipher-algo AES256 --s2k-mode 3 \
       --s2k-digest-algo SHA512 --s2k-count 65011712 --yes -o "$tmp" 3<<<"$pw"
 
@@ -147,8 +147,9 @@ unlock() {
   tmp="$(mktemp -d -p "$parent" ".$name.unlock.XXXXXX")"
   # (read-only subfolders are made writable first, or rm would leave them behind)
   trap 'find "$tmp" -type d ! -perm -u+w -exec chmod u+w -- {} + ; rm -rf "$tmp"' EXIT
+  # (-p, --xattrs, --acls: permissions and attributes exactly as they were)
   # LC_ALL=C: the wrong-password test below reads gpg's message
-  if ! err=$({ LC_ALL=C "${GPG[@]}" --decrypt "$file" 3<<<"$pw" | { cd -- "$tmp" && tar --zstd -xf -; }; } 2>&1); then
+  if ! err=$({ LC_ALL=C "${GPG[@]}" --decrypt "$file" 3<<<"$pw" | { cd -- "$tmp" && tar -p --xattrs --acls --zstd -xf -; }; } 2>&1); then
     [[ $err != *"Bad session key"* && $err != *"Bad passphrase"* ]] ||
       die "wrong password (or damaged file); nothing changed"
     # Anything else (disk full, damaged file, ...): say what really happened

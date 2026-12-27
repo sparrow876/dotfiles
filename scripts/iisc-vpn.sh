@@ -20,8 +20,23 @@
 set -uo pipefail
 
 name=IISc-VPN
-tmp=""
-trap '[[ -n $tmp ]] && rm -rf -- "$tmp"' EXIT
+tmp="" partial=""   # removed on exit: temporary folder, connection being set up
+cleanup() {
+  [[ -n $tmp ]] && rm -rf -- "$tmp"
+  [[ -n $partial ]] && drop "$partial"
+}
+trap cleanup EXIT
+# Delete a connection and the certificate/key copies NetworkManager made for it
+drop() {
+  local files f
+  files=$(nmcli -g vpn.data connection show id "$1" 2>/dev/null | tr ',' '\n' \
+    | sed -nE 's/^ *(ca|cert|key|ta|tls-crypt|tls-crypt-v2|extra-certs|pkcs12|crl-verify-file) ?= ?//p')
+  nmcli connection delete id "$1" >/dev/null 2>&1 || return 1
+  while IFS= read -r f; do
+    [[ $f == "$HOME/.cert/nm-openvpn/"* && $f != *..* ]] && rm -f -- "$f"
+  done <<<"$files"
+  return 0
+}
 portal=https://login.iisc.ac.in
 b=$'\e[1m'; dim=$'\e[2m'; off=$'\e[0m'; yellow=$'\e[33m'; red=$'\e[31m'; green=$'\e[32m'
 say()  { printf '%s\n' "$*"; }
@@ -47,7 +62,7 @@ newest_ovpn() {
 }
 
 setup() {
-  local file=${1:-} user guess out
+  local file=${1:-} user guess out replace=0 new
   if [[ -z $file ]]; then
     file=$(newest_ovpn)
     if [[ -z $file ]]; then
@@ -67,34 +82,47 @@ setup() {
 
   if exists; then
     ask "A saved \"$name\" exists. Replace it?" || { say "Kept the existing one."; return 0; }
-    active && nmcli connection down id "$name" >/dev/null 2>&1
-    nmcli connection delete id "$name" >/dev/null || die "Couldn't remove the old connection."
+    replace=1
   fi
+
+  # Username = your IISc email; the file name normally contains it
+  # (a second download is called "…-client-config(1).ovpn")
+  guess=$(basename "$file" | sed -nE 's/^sslvpn-(.+@.+)-client-config ?(\([0-9]+\))?\.ovpn$/\1/p')
+  read -r -p "IISc email (name@iisc.ac.in)${guess:+ [Enter = $guess]}: " user
+  [[ -z $user ]] && user=$guess
+  [[ -n $user ]] || die "No username given; nothing was changed."
+
+  # Everything below works on a new connection under a temporary name. The old
+  # one is only replaced once the new one is complete.
+  new="$name-$(date +%Y%m%d-%H%M%S)"
 
   # NetworkManager can't import "route remote_host 255.255.255.255 net_gateway"
   # (guide step 4): comment it out in a private temporary copy. The copy's name
   # becomes the connection's name. NetworkManager stores the certificates and
   # key from the file in ~/.cert/nm-openvpn/.
   tmp=$(mktemp -d) || die "Couldn't create a temporary folder."
-  sed 's/^route remote_host 255.255.255.255 net_gateway/;&/' "$file" > "$tmp/$name.ovpn"
-  out=$(nmcli connection import type openvpn file "$tmp/$name.ovpn" 2>&1) || die "Import failed: $out"
+  sed 's/^route remote_host 255.255.255.255 net_gateway/;&/' "$file" > "$tmp/$new.ovpn"
+  partial=$new
+  out=$(nmcli connection import type openvpn file "$tmp/$new.ovpn" 2>&1) || die "Import failed, nothing was changed: $out"
   rm -rf -- "$tmp"; tmp=""
-
-  # Username = your IISc email; the file name normally contains it
-  guess=$(basename "$file" | sed -nE 's/^sslvpn-(.+@.+)-client-config\.ovpn$/\1/p')
-  read -r -p "IISc email (name@iisc.ac.in)${guess:+ [Enter = $guess]}: " user
-  [[ -z $user ]] && user=$guess
-  [[ -n $user ]] || { nmcli connection delete id "$name" >/dev/null 2>&1; die "No username given; nothing was saved."; }
 
   # Guide steps 7–8, plus: not started automatically, and no IPv6 default
   # route through the VPN either. password-flags=0: NetworkManager stores the
   # password (asked on the first connect) instead of asking every time.
-  nmcli connection modify id "$name" connection.autoconnect no \
+  nmcli connection modify id "$new" connection.autoconnect no \
     +vpn.data "username=$user" +vpn.data password-flags=0 \
     ipv4.never-default yes +ipv4.routes 10.0.0.0/8 +ipv4.routes 172.16.0.0/16 \
     ipv4.dns-search "~iisc.ac.in,~iisc.in,~iisc.ernet.in,~10.in-addr.arpa,~16.172.in-addr.arpa" \
     ipv6.never-default yes >/dev/null \
-    || { nmcli connection delete id "$name" >/dev/null 2>&1; die "NetworkManager refused the settings; nothing was saved."; }
+    || die "NetworkManager refused the settings; nothing was changed."
+  if ((replace)); then
+    systemctl --user stop iisc-vpn-watch.service 2>/dev/null   # or it would reconnect
+    active && nmcli connection down id "$name" >/dev/null 2>&1
+    drop "$name" || die "Couldn't remove the old connection; it was kept."
+  fi
+  nmcli connection modify id "$new" connection.id "$name" >/dev/null \
+    || { partial=""; die "Saved as \"$new\", but couldn't rename it to \"$name\"."; }
+  partial=""
   nmcli -g vpn.data connection show id "$name" | grep -qE 'connection-type ?= ?password' \
     || warn "This config doesn't ask for a username/password (unexpected for IISc); connecting may still work."
   ok "Saved \"$name\" (only IISc addresses go through it; connect with: iisc-vpn)."

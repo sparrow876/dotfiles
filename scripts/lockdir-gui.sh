@@ -15,7 +15,7 @@ mode=${1:-} target=${2:-}
 name=$(basename -- "$target")
 
 error() { zenity --error --title "$TITLE" --width 380 --text "$1" 2>/dev/null; }
-esc() { local s=${1//&/&amp;}; s=${s//</&lt;}; printf '%s' "${s//>/&gt;}"; }   # zenity + notification markup
+esc() { local s=${1//&/'&amp;'}; s=${s//</'&lt;'}; s=${s//>/'&gt;'}; printf '%s' "$s"; }   # zenity + notification markup
 # Why lockdir.sh stopped: its own last "lockdir:" line, plus the tool message
 # behind it (tar/gpg/...), e.g. "tar: Big: file changed as we read it"
 reason() {

@@ -29,7 +29,9 @@ case "${1:-toggle}" in
 esac
 
 printf '%s\n' "$new" > "$state"   # the bar starts its 0.32 s animation now
-[[ $new == "$current" ]] && { echo "$new"; exit 0; }
+# (also when that mode was already set: `layout-mode.sh spaced` repairs gaps or
+# corners that don't match it. No corner animation then.)
+if [[ $new == "$current" ]]; then shrink=(0) grow=(14); else shrink=(12 9 6 4 2 0) grow=(2 4 6 9 12 14); fi
 
 # Apply live instead of `hyprctl reload` (smooth): the gaps change once and
 # Hyprland's windowsMove animation (0.3 s) glides the windows; the corner
@@ -39,11 +41,11 @@ printf '%s\n' "$new" > "$state"   # the bar starts its 0.32 s animation now
 set_cfg() { hyprctl eval "hl.config($1)" >/dev/null; }
 if [[ $new == compact ]]; then
   set_cfg '{ general = { gaps_in = 0, gaps_out = 0 } }'
-  for r in 12 9 6 4 2 0; do set_cfg "{ decoration = { rounding = $r } }"; sleep 0.05; done
+  for r in "${shrink[@]}"; do set_cfg "{ decoration = { rounding = $r } }"; sleep 0.05; done
   set_cfg '{ decoration = { shadow = { enabled = false } } }'   # windows touch now
 else
   set_cfg '{ decoration = { shadow = { enabled = true } } }'
   set_cfg '{ general = { gaps_in = 6, gaps_out = 12 } }'
-  for r in 2 4 6 9 12 14; do set_cfg "{ decoration = { rounding = $r } }"; sleep 0.05; done
+  for r in "${grow[@]}"; do set_cfg "{ decoration = { rounding = $r } }"; sleep 0.05; done
 fi
 echo "$new"

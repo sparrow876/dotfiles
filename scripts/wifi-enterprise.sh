@@ -85,11 +85,13 @@ fi
 # nmcli's editor on stdin: it never appears in a process list (argv).
 # (The editor trims spaces at the ends of a value; only such a password goes
 # on the command line, for the split second nmcli runs.)
+# The editor also saves every line it reads in ~/.cache/nmcli-history: give it
+# a cache folder that can't exist, so the password isn't written there.
 nmcli connection add "${args[@]}" >/dev/null || { unset password; die "NetworkManager refused the settings (see the message above)."; }
 if [[ $password == [[:space:]]* || $password == *[[:space:]] ]]; then
   nmcli connection modify id "$ssid" 802-1x.password "$password" >/dev/null; ok=$?
 else
-  printf 'set 802-1x.password %s\nsave persistent\nquit\n' "$password" | nmcli connection edit id "$ssid" >/dev/null 2>&1; ok=$?
+  printf 'set 802-1x.password %s\nsave persistent\nquit\n' "$password" | XDG_CACHE_HOME=/dev/null/none nmcli connection edit id "$ssid" >/dev/null 2>&1; ok=$?
 fi
 unset password
 if ((ok != 0)); then

@@ -36,13 +36,27 @@ reconnect() {
   nmcli --wait 60 connection up id "$name" >/dev/null 2>&1
 }
 
+# Switched off by someone (nmcli, the connection editor, a menu), or did it drop?
+# NetworkManager logs who asks for a disconnect. $seen = when it was last on.
+switched_off() {
+  journalctl -u NetworkManager --since "@$seen" -o cat --no-pager 2>/dev/null \
+    | grep -qE "audit: op=\"connection-(deactivate|delete)\".* name=\"$name\".*result=\"success\""
+}
+
 active || { log "$name isn't connected; nothing to watch."; exit 0; }
+seen=$(date +%s)
 log "watching $name (check every ${interval}s)"
 fails=0      # failed checks in a row
 streak=0     # reconnects without a healthy 2 minutes in between
 healthy_since=$SECONDS
 while sleep "$interval"; do
-  active || { log "$name was switched off; stopping."; exit 0; }
+  if ! active; then
+    if switched_off; then log "$name was switched off; stopping."; exit 0; fi
+    log "$name dropped (network lost, suspend, or IISc ended it); stopping"
+    notify "IISc VPN disconnected" "The connection dropped. Run 'iisc-vpn' to connect again."
+    exit 0
+  fi
+  seen=$(date +%s)
   if tunnel_ok && probe; then
     fails=0
     (( SECONDS - healthy_since >= 120 )) && streak=0
@@ -73,4 +87,5 @@ while sleep "$interval"; do
   notify -u low "IISc VPN reconnected" "It had stopped working. Open IISc connections (SSH etc.) may need reopening."
   fails=0
   healthy_since=$SECONDS
+  seen=$(date +%s)
 done

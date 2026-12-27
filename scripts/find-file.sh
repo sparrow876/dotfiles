@@ -47,6 +47,13 @@ case $code in
   # gio, not xdg-open: on Hyprland xdg-open guesses the type from the
   # content (libmagic), which calls a .md file text/plain; gio goes by the
   # name like Nautilus, so both pick the same app
-  0)  exec gio open "$path" ;;
+  0)  if ! err=$(gio open "$path" 2>&1); then
+        name=${choice##*/}
+        name=${name//&/'&amp;'}; name=${name//</'&lt;'}; name=${name//>/'&gt;'}
+        notify-send -a "Find file" -i dialog-warning "Couldn't open the file" \
+          "No app is set for $name. Shift + Enter shows it in Nautilus: right-click → Open With."
+        echo "$err" >&2
+        exit 1
+      fi ;;
   10) exec nautilus --select "$path" ;;
 esac

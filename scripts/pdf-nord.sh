@@ -16,10 +16,12 @@ app="PDF dark copy"
 icon=x-office-document
 dpi=300 src="" bus=""
 
+# (notification bodies are markup: show & < > in a file name as they are)
+esc() { local t=${1//&/'&amp;'}; t=${t//</'&lt;'}; t=${t//>/'&gt;'}; printf '%s' "$t"; }
 note() { notify-send -a "$app" -i "$icon" "$@" 2>/dev/null || true; }
 die() {
   echo "pdf-nord: $1" >&2
-  note -u critical "Dark copy failed" "$1"
+  note -u critical "Dark copy failed" "$(esc "$1")"
   exit 1
 }
 usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"; exit "${1:-0}"; }
@@ -73,7 +75,7 @@ done
 # One export per output file at a time (Ctrl+E pressed twice)
 lock=${XDG_RUNTIME_DIR:-/tmp}/pdf-nord-$(printf %s "$out" | md5sum | cut -c1-16).lock
 exec 9>"$lock"
-flock -n 9 || { note "Already making this dark copy" "$(basename "$out")"; exit 0; }
+flock -n 9 || { note "Already making this dark copy" "$(esc "$(basename "$out")")"; exit 0; }
 
 # Work in ~/.cache (outside snapshots; a long PDF's page images get big)
 work=${XDG_CACHE_HOME:-$HOME/.cache}/pdf-nord
@@ -93,7 +95,7 @@ pages=$(pdfinfo "$src" 2>/dev/null | awk '/^Pages:/ { print $2 }') ||
   die "couldn't read $(basename "$src") (damaged or password-protected?)"
 [[ -n $pages ]] || die "couldn't read $(basename "$src") (damaged or password-protected?)"
 progress=$(notify-send -a "$app" -i "$icon" -p "Making a dark copy…" \
-             "$(basename "$src") · $pages page(s)" 2>/dev/null || true)
+             "$(esc "$(basename "$src")") · $pages page(s)" 2>/dev/null || true)
 
 # 1. pages -> images
 pdftoppm -r "$dpi" -png "$src" "$tmp/page" 2>"$tmp/pdftoppm.log" ||
@@ -114,4 +116,4 @@ tesseract "$tmp/list.txt" "$tmp/out" -l eng --dpi "$dpi" pdf >"$tmp/tesseract.lo
 cp "$tmp/out.pdf" "$out.part"
 mv -f "$out.part" "$out"
 echo "$out"
-"$here/notify-file.sh" "$app" "Dark copy saved" "$(basename "$out")" "$out" "$icon" open folder
+"$here/notify-file.sh" "$app" "Dark copy saved" "$(basename "$out")" "$out" "$icon" open folder 9>&-   # (not the lock: the notification waits for a click)

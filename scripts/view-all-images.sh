@@ -14,7 +14,7 @@ set -euo pipefail
 src=$(realpath -- "${1:-.}")
 note() {   # note SUMMARY BODY (the body is shown as markup: escape & < >)
   echo "$*" >&2
-  local b=${2//&/&amp;}; b=${b//</&lt;}; b=${b//>/&gt;}
+  local b=${2//&/'&amp;'}; b=${b//</'&lt;'}; b=${b//>/'&gt;'}
   command -v notify-send >/dev/null && notify-send -a "Image viewer" -i image-x-generic "$1" "$b" || true
 }
 [[ -d $src ]] || { note "Not a folder" "$src"; exit 1; }

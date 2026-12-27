@@ -45,7 +45,7 @@ latex=$(tail -n1 "$out")
 
 if [[ -z ${latex//[[:space:]]/} ]]; then
   reason=$(grep -v '^\s*$' "$err" | tail -n1 | cut -c1-120)
-  reason=${reason//&/&amp;}; reason=${reason//</&lt;}; reason=${reason//>/&gt;}
+  reason=${reason//&/'&amp;'}; reason=${reason//</'&lt;'}; reason=${reason//>/'&gt;'}
   notify-send -r "$id" -a "LaTeX OCR" -i dialog-error "No LaTeX recognised" \
     "${reason:-Try a tighter box around one equation.}"
   exit 1
@@ -55,5 +55,5 @@ printf '%s' "$latex" | wl-copy
 preview=$(printf '%s' "$latex" | cut -c1-160)
 [[ ${#latex} -gt 160 ]] && preview+="…"
 # notification bodies understand markup: show <, > and & literally
-preview=${preview//&/&amp;}; preview=${preview//</&lt;}; preview=${preview//>/&gt;}
+preview=${preview//&/'&amp;'}; preview=${preview//</'&lt;'}; preview=${preview//>/'&gt;'}
 notify-send -r "$id" -a "LaTeX OCR" -i edit-copy "LaTeX copied" "$preview"

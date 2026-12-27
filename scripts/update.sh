@@ -61,13 +61,17 @@ watch_note() {  # $1 = package name -> prints the note if it's on the watch list
 # ---------------------------------------------------------------------------
 # What's pending (also used by the news check below)
 repo=$(checkupdates 2>/dev/null); rc=$?
-aur=$("$AUR" -Qua 2>/dev/null)
+aur_err=$(mktemp)
+aur=$("$AUR" -Qua 2>"$aur_err")
+aur_failed=0; grep -qiE 'request failed|dial tcp|no such host|timeout|status [45][0-9][0-9]' "$aur_err" && aur_failed=1
+rm -f "$aur_err"
 all=$(printf '%s\n%s\n' "$repo" "$aur" | sed '/^$/d')
 
 section "Arch Linux news"
 # Last full upgrade that actually finished ("starting" alone may have been aborted:
-# a later pacman command's transaction must not count for it)
-last_upgrade=$(awk '/\[PACMAN\] Running/ { s = "" }
+# a later pacman command's transaction must not count for it. yay installs the
+# AUR packages of the same update with its own `pacman -U` from its cache.)
+last_upgrade=$(awk '/\[PACMAN\] Running/ && !/pacman -U .*\/\.cache\/(yay|paru)\// { s = "" }
                     /starting full system upgrade/ { s = substr($1, 2, length($1) - 2) }
                     /\[ALPM\] transaction completed/ && s { last = s; s = "" }
                     END { print last }' "$PACLOG" 2>/dev/null)
@@ -146,8 +150,11 @@ esac
 # ---------------------------------------------------------------------------
 section "Available updates"
 [[ $rc -eq 1 ]] && warn "Couldn't check the official repos (offline?)."
+((aur_failed)) && warn "Couldn't check the AUR (offline, or the AUR is down)."
 if [[ -z $all && $rc -eq 1 ]]; then
   note "Nothing was upgraded. Run ${b}update${off} again once the repos can be checked."
+elif [[ -z $all ]] && ((aur_failed)); then
+  note "The official repos have nothing new. Run ${b}update${off} again later for the AUR packages."
 elif [[ -z $all ]]; then
   ok "Everything is up to date."
 else

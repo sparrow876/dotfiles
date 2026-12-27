@@ -84,7 +84,11 @@ class Players:
             if name.startswith(MPRIS_PREFIX):
                 self._add(name)
 
-    def _add(self, name):
+    def _add(self, name, retries=(1, 3, 10)):
+        """Read a player's state. One that is still busy starting (mpv loading a
+        video) is asked again after 1, 3 and 10 more seconds."""
+        if name in self.players:
+            return
         try:
             owner = self.bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
                                        "GetNameOwner", GLib.Variant("(s)", (name,)), None,
@@ -93,6 +97,9 @@ class Players:
                                        None, Gio.DBusCallFlags.NONE, 2000, None).unpack()[0]
         except GLib.Error as e:
             log("can't read player", name, e.message)
+            gone = e.matches(Gio.dbus_error_quark(), Gio.DBusError.NAME_HAS_NO_OWNER)
+            if retries and not gone:
+                GLib.timeout_add_seconds(retries[0], lambda: self._add(name, retries[1:]) and False)
             return
         self.players[name] = {"owner": owner, "status": props.get("PlaybackStatus", "Stopped"),
                               "meta": props.get("Metadata", {})}

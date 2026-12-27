@@ -57,6 +57,7 @@ case "${1:-}" in
   thumbs)
     shopt -s nullglob nocaseglob
     declare -A keep
+    todo=()
     changed=0
     for f in "$dir"/*.{jpg,jpeg,png,webp}; do
       [[ $(basename "$f") == current ]] && continue
@@ -67,13 +68,18 @@ case "${1:-}" in
       # (ctime) too: renaming a file keeps its modified time but updates ctime,
       # so a wallpaper renamed onto an old name (w9 -> w7) gets a new thumbnail.
       if [[ ! -s $thumb || $f -nt $thumb ]] || (( $(stat -c %Z "$f") > $(stat -c %Y "$thumb") )); then
-        changed=$((changed + 1))
-        magick "$f[0]" -auto-orient -thumbnail '720x405^' -gravity center -extent 720x405 -quality 85 "$thumb" 2>/dev/null &
+        todo+=("$thumb"); rm -f "$thumb"
+        # (read through stdin: ImageMagick treats "%20d" in a name as a number)
+        { magick '-[0]' -auto-orient -thumbnail '720x405^' -gravity center -extent 720x405 -quality 85 jpg:- <"$f" >"$thumb.part" 2>/dev/null &&
+            mv -f "$thumb.part" "$thumb" || rm -f "$thumb.part"; } &
         # a few in parallel, not hundreds
         (( $(jobs -r | wc -l) >= 4 )) && wait -n
       fi
     done
     wait
+    # count what was really built: a broken picture has no thumbnail, and
+    # must not make the reel reload everything each time
+    for t in "${todo[@]}"; do [[ -s $t ]] && changed=$((changed + 1)); done
     for t in "$cache"/*.jpg; do
       [[ -n ${keep[$(basename "$t")]:-} ]] || { rm -f "$t"; changed=$((changed + 1)); }
     done
