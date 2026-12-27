@@ -970,8 +970,9 @@ root cause, fix, files.
     stats snapshot carries its own "before" counters, nvidia-smi answer reused
     for 30 s at 0 % so the GPU can sleep, connected wired device first,
     `nmcli device wifi rescan` instead of toggling the scanner.
-  - Idle: is-locked.sh, idle-locked.sh (new); see §2.6. Not tested on the real
-    lock screen, suspend or lid.
+  - Idle: is-locked.sh, idle-locked.sh (new); see §2.6. After the reboot
+    the user reports lock and lid work; the kernel counted no suspend in that
+    boot (plugged in), so suspend/resume with the new rules is still untested.
   - Scripts: replacements like `${x//</'&lt;'}` must be quoted (bash 5.2+: a bare
     & is the match); `nmcli connection edit` writes typed lines to
     `$XDG_CACHE_HOME/nmcli-history`, so it gets an impossible cache folder;
@@ -988,7 +989,8 @@ root cause, fix, files.
   units fail at boot (`systemd-pcrlogin@…`, `systemd-pcrproduct`,
   `systemd-tpm2-setup-early`: "NvPCRs can only be initialized in the initrd").
   systemd 263 needs the `systemd` initramfs hook for them; ours is `udev`.
-  Harmless; off switch `systemd.tpm2_measured_os=no` = ROOT-STEPS §17 (user).
+  Harmless; off switch `systemd.tpm2_measured_os=no` = ROOT-STEPS §17: done by the user the
+  same day, no failed units after the reboot. The user opened all apps: fine.
 
 - **2026-12-27** — Third code review (10 reviewers + 6 verifiers, Opus 5.6,
   high effort; read-only): 51 new bugs, listed with the 12 open ones in §6.1.
