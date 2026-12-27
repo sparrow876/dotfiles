@@ -13,7 +13,12 @@ Singleton {
 
     readonly property var devices: N.Networking.devices.values
     readonly property var wifi: devices.find(d => d.type === N.DeviceType.Wifi) ?? null
-    readonly property var wired: devices.find(d => d.type === N.DeviceType.Wired) ?? null
+    // The connected one first: a USB-tethered phone is a second wired device
+    // next to the built-in port
+    readonly property var wired: {
+        const all = devices.filter(d => d.type === N.DeviceType.Wired)
+        return all.find(d => d.connected) ?? all[0] ?? null
+    }
     readonly property bool wifiEnabled: N.Networking.wifiEnabled
     readonly property bool wifiBlocked: !N.Networking.wifiHardwareEnabled
 
@@ -64,11 +69,14 @@ Singleton {
     function setScanner(on) { if (wifi) wifi.scannerEnabled = on }
     function rescan() {
         if (!wifi) return
-        wifi.scannerEnabled = false
+        // (not by switching the scanner off and on: that drops every unsaved
+        // network for a moment, and a half-typed password with it)
         wifi.scannerEnabled = true
+        if (!scanProc.running) scanProc.running = true
         scanning = true
         scanTimer.restart()
     }
+    Process { id: scanProc; command: ["nmcli", "device", "wifi", "rescan"] }
     Timer { id: scanTimer; interval: 4000; onTriggered: root.scanning = false }
 
     // IPv4 address of the active connection (read once when the menu opens)

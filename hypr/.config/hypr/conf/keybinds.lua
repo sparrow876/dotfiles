@@ -128,8 +128,11 @@ bind("XF86AudioRaiseVolume", exec("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 
 bind("XF86AudioLowerVolume", exec("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),        "Media: Volume down", locked_repeat)
 bind("XF86AudioMute",        exec("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),       "Media: Mute",        { locked = true })
 bind("XF86AudioMicMute",     exec("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),     "Media: Mute microphone", { locked = true })
-bind("XF86AudioPlay",        exec("playerctl play-pause"), "Media: Play / pause",  { locked = true })
-bind("XF86AudioPause",       exec("playerctl play-pause"), "Media: Play / pause",  { locked = true })
+-- (through the shell, which would otherwise pause a track started right after a
+-- skip while paused: services/Media.qml. playerctl if the shell isn't running)
+local play_pause = "qs ipc call media toggle || playerctl play-pause"
+bind("XF86AudioPlay",        exec(play_pause), "Media: Play / pause",  { locked = true })
+bind("XF86AudioPause",       exec(play_pause), "Media: Play / pause",  { locked = true })
 bind("XF86AudioNext",        exec("playerctl next"),       "Media: Next track",    { locked = true })
 bind("XF86AudioPrev",        exec("playerctl previous"),   "Media: Previous track", { locked = true })
 

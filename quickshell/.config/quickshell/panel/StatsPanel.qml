@@ -92,7 +92,7 @@ PanelWindow {
     }
     function pct(v) { return Math.round(Math.max(0, v) * 100) + "%" }
 
-    readonly property bool nvActive: s?.nv?.state === "active" && s.nv.util !== undefined
+    readonly property bool nvActive: s?.nv?.state === "active" && s.nv.util != null
     readonly property real gpuValue: nvActive ? s.nv.util / 100 : (s?.igpu?.max ? s.igpu.cur / s.igpu.max : 0)
     readonly property var rootDisk: (s?.disks ?? []).find(d => d.mount === "/") ?? (s?.disks?.[0] ?? null)
     readonly property real rootUse: rootDisk && rootDisk.size > 0 ? rootDisk.used / rootDisk.size : 0
@@ -314,7 +314,7 @@ PanelWindow {
                         OverviewRing {
                             caption: panel.nvActive ? "RTX" : "iGPU"
                             value: panel.gpuValue
-                            detail: panel.nvActive ? `${Math.round(panel.s.nv.temp)} °C` : (panel.s?.igpu ? `${panel.s.igpu.cur} MHz` : "")
+                            detail: panel.nvActive ? (panel.s.nv.temp != null ? `${Math.round(panel.s.nv.temp)} °C` : "") : (panel.s?.igpu ? `${panel.s.igpu.cur} MHz` : "")
                             level: SystemStats.level(panel.gpuValue, 0.9, 0.97)
                             live: panel.open
                         }
@@ -513,7 +513,7 @@ PanelWindow {
                 Section {
                     title: "Graphics"
                     glyph: "󰢮"
-                    number: panel.nvActive && panel.s.nv.temp !== undefined ? panel.s.nv.temp : NaN
+                    number: panel.nvActive && panel.s.nv.temp != null ? panel.s.nv.temp : NaN
                     unit: " °C"
                     headlineColor: (panel.s?.nv?.temp ?? 0) >= 87 ? Theme.critical : (panel.s?.nv?.temp ?? 0) >= 80 ? Theme.warn : Theme.lightBlue
                     collapsed: store.collapsed.includes(title)
@@ -535,9 +535,10 @@ PanelWindow {
                             visible: panel.s?.nv != null
                             name: "RTX 3050"
                             asleep: !panel.nvActive
-                            value: panel.nvActive ? `${panel.s.nv.util}%` : "Asleep"
+                            value: panel.nvActive ? `${panel.s.nv.util}%` : panel.s?.nv?.state === "active" ? "No data" : "Asleep"
                             fraction: panel.nvActive ? panel.s.nv.util / 100 : 0
-                            sub: panel.nvActive ? `${panel.s.nv.clock} MHz · ${panel.s.nv.power ?? "–"} W` : "saving power"
+                            sub: panel.nvActive ? `${panel.s.nv.clock ?? "–"} MHz · ${panel.s.nv.power ?? "–"} W`
+                                 : panel.s?.nv?.state === "active" ? "nvidia-smi failed (reboot after an update?)" : "saving power"
                         }
                     }
                     GBar {
@@ -795,6 +796,9 @@ PanelWindow {
                                     onClicked: {
                                         Quickshell.execDetached(["sh", "-c", 'kill -TERM "$1" 2>/dev/null || notify-send -a "System stats" -i dialog-error "Couldn\'t end $2" "It belongs to another user or has already exited."',
                                             "kill", String(prow.modelData.pid), prow.modelData.name])
+                                        // gone from the list at once (it's frozen while the mouse is on it)
+                                        const pid = prow.modelData.pid
+                                        Qt.callLater(() => { procSection.rows = procSection.rows.filter(p => p.pid !== pid) })
                                         procSection.confirmPid = -1
                                     }
                                 }

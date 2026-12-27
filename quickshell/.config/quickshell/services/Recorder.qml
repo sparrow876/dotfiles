@@ -8,6 +8,8 @@
 //   ALT + CTRL + SHIFT + R  turn replay mode on / off
 // Desktop audio always; microphone optional (bar indicator right-click menu).
 // Files: ~/Videos/Recordings. On save: notification with Open + Open folder.
+// The recorder itself is run by recorder.sh, which outlives a shell reload: it
+// finishes the file and sends the "saved" / "failed" notifications.
 //   qs ipc call recorder toggleFull|toggleRegion|replay|toggleReplay|toggleMic|status
 pragma Singleton
 import QtQuick
@@ -20,13 +22,18 @@ Singleton {
     id: root
 
     readonly property string dir: Quickshell.env("HOME") + "/Videos/Recordings"
-    readonly property string notifyScript: Quickshell.env("HOME") + "/dotfiles/scripts/notify-file.sh"
+    readonly property string runner: Quickshell.shellPath("services/recorder.sh")
 
     property bool recording: false
-    property bool mic: false
+    // The microphone switch survives a shell reload
+    PersistentProperties {
+        id: persist
+        reloadableId: "recorderMic"
+        property bool mic: false
+    }
+    property alias mic: persist.mic
     property bool replay: false                  // replay buffer running
     property string file: ""
-    property string lastError: ""                 // last "error" line from gpu-screen-recorder
     property real startedAt: 0
     property int elapsed: 0                       // seconds
 
@@ -48,9 +55,8 @@ Singleton {
     function start(captureArgs) {
         if (rec.running) return      // same: it would start again after stop
         file = `${dir}/${stamp()}.mp4`
-        // setpriv --pdeathsig INT: if Quickshell dies, the recorder finishes the
-        // file and exits instead of recording forever in the background
-        rec.command = ["setpriv", "--pdeathsig", "INT", "gpu-screen-recorder"].concat(captureArgs, [
+        // (setpriv: if Quickshell crashes, the recording ends too, properly)
+        rec.command = ["setpriv", "--pdeathsig", "INT", runner, "record", file].concat(captureArgs, [
             "-f", "60", "-a", audio, "-c", "mp4", "-q", "very_high", "-o", file])
         rec.running = true
     }
@@ -75,26 +81,11 @@ Singleton {
     Process {
         id: rec
         onStarted: {
-            root.lastError = ""
             root.recording = true
             root.startedAt = Date.now()
             root.elapsed = 0
         }
-        // "Saved" only when gpu-screen-recorder finished cleanly (exit 0) AND the
-        // file exists; otherwise say it failed, with its error message
-        onExited: (code, status) => {
-            root.recording = false
-            Quickshell.execDetached(["bash", "-c",
-                '[[ $1 == 0 && -s $2 ]] && exec "$3" "Screen recording" "Recording saved" "${2##*/}" "$2" video-x-generic open folder; ' +
-                'notify-send -u critical -a "Screen recording" -i dialog-error "Recording failed" "$4"',
-                "recorder", String(code), root.file, root.notifyScript,
-                root.lastError || `gpu-screen-recorder stopped with code ${code}`])
-        }
-        stderr: SplitParser {
-            onRead: line => {
-                if (/error/i.test(line)) { console.warn("gpu-screen-recorder:", line); root.lastError = line }
-            }
-        }
+        onExited: root.recording = false
     }
     Timer {
         running: root.recording
@@ -106,13 +97,10 @@ Singleton {
     // --- replay buffer (last 60 s kept in RAM) ----------------------------------
     function toggleReplay() {
         if (replayProc.running) {
-            root.stoppingReplay = true
             replayProc.signal(2)
-            Quickshell.execDetached(["notify-send", "-a", "Screen recording", "-i", "media-record", "Replay mode off"])
             return
         }
-        root.replayError = ""
-        replayProc.command = ["setpriv", "--pdeathsig", "INT", "gpu-screen-recorder", "-w", monitor(), "-f", "60", "-a", audio,
+        replayProc.command = ["setpriv", "--pdeathsig", "INT", runner, "replay", dir, "-w", monitor(), "-f", "60", "-a", audio,
                               "-c", "mp4", "-q", "very_high", "-r", "60", "-replay-storage", "ram", "-o", dir]
         replayProc.running = true
     }
@@ -124,43 +112,17 @@ Singleton {
             replayProc.signal(10)   // SIGUSR1: save the buffer
         }
     }
-    property bool stoppingReplay: false
-    property string replayError: ""
     Process {
         id: replayProc
         onRunningChanged: root.replay = running
         onStarted: Quickshell.execDetached(["notify-send", "-a", "Screen recording", "-i", "media-record",
             "Replay mode on", "The last 60 s are kept in memory. ALT + CTRL + R saves them."])
-        // Stopped by itself (not by us): say why
-        onExited: (code, status) => {
-            if (!root.stoppingReplay)
-                Quickshell.execDetached(["notify-send", "-u", "critical", "-a", "Screen recording", "-i", "dialog-error",
-                    "Replay mode failed", root.replayError || `gpu-screen-recorder stopped with code ${code}`])
-            root.stoppingReplay = false
-        }
-        stderr: SplitParser {
-            onRead: line => { if (/error/i.test(line)) root.replayError = line }
-        }
-        // gpu-screen-recorder prints the saved file's path on stdout
-        stdout: SplitParser {
-            onRead: line => {
-                const path = line.trim()
-                if (path.endsWith(".mp4"))
-                    Quickshell.execDetached([root.notifyScript, "Screen recording", "Replay saved",
-                        path.split("/").pop(), path, "video-x-generic", "open", "folder"])
-            }
-        }
     }
 
     function toggleMic() { mic = !mic }
 
-    // A Quickshell reload (config edit) doesn't stop child processes: finish
-    // a recording cleanly and end replay mode instead of leaving an invisible
-    // recorder running.
-    Component.onDestruction: {
-        if (rec.running) rec.signal(2)
-        if (replayProc.running) { root.stoppingReplay = true; replayProc.signal(2) }
-    }
+    // A Quickshell reload (config edit) kills child processes outright.
+    // recorder.sh notices and ends the recording / replay mode properly.
 
     IpcHandler {
         target: "recorder"

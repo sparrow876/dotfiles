@@ -101,18 +101,16 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: 6
 
-            SystemClock { id: clock; precision: SystemClock.Minutes }
-
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: Qt.formatTime(clock.date, "HH:mm")
+                text: Qt.formatTime(Now.date, "HH:mm")
                 font.pixelSize: 140
                 font.weight: Font.Bold
                 color: Theme.text
             }
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: clock.date.toLocaleDateString(Qt.locale("en_GB"), "dddd, d MMMM")
+                text: Now.date.toLocaleDateString(Qt.locale("en_GB"), "dddd, d MMMM")
                 font.pixelSize: 26
                 color: Theme.ice
             }

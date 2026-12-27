@@ -1,4 +1,4 @@
-// Clock: "HH:MM" + "Mon 09 Nov". Updates once a minute (SystemClock precision),
+// Clock: "HH:MM" + "Mon 09 Nov". Updates once a minute (services/Now.qml),
 // so it costs nothing while idle. Click -> calendar popup.
 import QtQuick
 import Quickshell
@@ -16,22 +16,17 @@ MouseArea {
     implicitHeight: row.implicitHeight
     hoverEnabled: true
 
-    SystemClock {
-        id: clock
-        precision: SystemClock.Minutes
-    }
-
     readonly property var english: Qt.locale("en_GB")
 
     Row {
         id: row
         spacing: 8
         StyledText {
-            text: Qt.formatTime(clock.date, "HH:mm")
+            text: Qt.formatTime(Now.date, "HH:mm")
             font.weight: Font.Bold
         }
         StyledText {
-            text: clock.date.toLocaleDateString(root.english, "ddd dd MMM")
+            text: Now.date.toLocaleDateString(root.english, "ddd dd MMM")
             color: Theme.muted
         }
     }
@@ -39,7 +34,7 @@ MouseArea {
     Tooltip {
         target: root
         text: Popups.isOpen("calendar", root.barWindow.screen?.name ?? "") ? ""
-              : clock.date.toLocaleDateString(root.english, "dddd, d MMMM yyyy")
+              : Now.date.toLocaleDateString(root.english, "dddd, d MMMM yyyy")
     }
 
     CalendarPopup { barWindow: root.barWindow; anchorItem: root }

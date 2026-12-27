@@ -3,6 +3,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 
 Singleton {
@@ -42,7 +43,10 @@ Singleton {
     //   usually no sound at all) and again whenever the player reports playing
     property bool burstActive: false
     property bool burstWasPaused: false
-    Timer { id: burstTimer; interval: 2500; onTriggered: root.burstActive = false }
+    // (MPD starts a track at once, a browser may need a moment to load it. Short
+    // where possible: a Play pressed in the player itself, e.g. rmpc, within
+    // this time would be paused again.)
+    Timer { id: burstTimer; interval: (root.player?.dbusName ?? "").endsWith(".mpd") ? 700 : 2500; onTriggered: root.burstActive = false }
     function skip(action) {
         if (!root.burstActive) {
             root.burstWasPaused = !root.isPlaying
@@ -69,4 +73,10 @@ Singleton {
     }
     function next() { if (player?.canGoNext) skip(() => player.next()) }
     function previous() { if (player?.canGoPrevious) skip(() => player.previous()) }
+
+    // The keyboard's Play key (hypr/conf/keybinds.lua)
+    IpcHandler {
+        target: "media"
+        function toggle(): void { root.toggle() }
+    }
 }

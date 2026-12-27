@@ -117,6 +117,17 @@ PanelWindow {
         function onOverviewChanged() { Overlays.overview === ov.screen.name ? ov.show() : ov.close() }
     }
 
+    // A window closed (or opened) while this is on screen: the others moved, so
+    // read their positions again for the mini-maps
+    Connections {
+        target: Hyprland
+        enabled: ov.open
+        function onRawEvent(event) {
+            if (["closewindow", "openwindow", "movewindowv2", "changefloatingmode"].includes(event.name)) relayout.restart()
+        }
+    }
+    Timer { id: relayout; interval: 80; onTriggered: Hyprland.refreshToplevels() }
+
     // --- grid: as many columns as gives the biggest thumbnails ---------------
     readonly property real gap: 28
     readonly property real labelH: 30

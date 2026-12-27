@@ -82,6 +82,7 @@ PanelWindow {
         runTimer.restart()
     }
     function activate(i) {
+        if (!open) return      // a click while it fades out
         selected = i
         const a = actions[i]
         if (!a.confirm || pending === i) { run(i); return }
@@ -271,6 +272,6 @@ PanelWindow {
             NumberAnimation { target: tint; property: "opacity"; to: 0; duration: 180; easing.type: Easing.InOutCubic }
             NumberAnimation { target: content; property: "opacity"; to: 0; duration: 160; easing.type: Easing.InOutCubic }
         }
-        ScriptAction { script: menu.visible = false }
+        ScriptAction { script: { menu.cancel(); menu.visible = false } }
     }
 }

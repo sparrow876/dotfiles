@@ -22,13 +22,14 @@ Singleton {
         id: persist
         reloadableId: "notificationsDnd"
         property bool dnd: false
-        property int unread: 0
+        property string unreadJson: "[]"          // ids not looked at yet
         property string timesJson: "{}"           // a JS object can't cross a reload, a string can
         property string popupsJson: "[]"          // ids of the popups on screen
         // Runs before the server hands the kept notifications back
         onReloaded: {
             root.keptPopups = JSON.parse(popupsJson)
             root.times = JSON.parse(timesJson)
+            root.unreadIds = JSON.parse(unreadJson)
         }
     }
     property alias dnd: persist.dnd
@@ -36,7 +37,12 @@ Singleton {
     readonly property bool gameFullscreen: ToplevelManager.toplevels.values.some(
         t => t.fullscreen && /^(steam_app_|gamescope)/.test(t.appId))
     readonly property bool dndActive: dnd || gameFullscreen
-    property alias unread: persist.unread         // arrived since the center was last opened
+    // Arrived since the center was last opened and still in the history. Ids, not
+    // a counter: one you click, dismiss or that its app closes is no longer unread.
+    property var unreadIds: []
+    onUnreadIdsChanged: persist.unreadJson = JSON.stringify(root.unreadIds)
+    readonly property int unread: unreadIds.length
+    function read(id) { if (root.unreadIds.includes(id)) root.unreadIds = root.unreadIds.filter(x => x !== id) }
     property var times: ({})                      // notification id -> arrival time (ms)
     onTimesChanged: persist.timesJson = JSON.stringify(root.times)
     readonly property int popupTimeout: 5000
@@ -82,7 +88,7 @@ Singleton {
         const t = Object.assign({}, root.times)
         t[n.id] = Date.now()
         root.times = t
-        if (!n.transient) root.unread++
+        if (!n.transient && !root.unreadIds.includes(n.id)) root.unreadIds = root.unreadIds.concat([n.id])
         if (n.id in root.shownFor) { const s = Object.assign({}, root.shownFor); delete s[n.id]; root.shownFor = s }
         const critical = n.urgency === NotificationUrgency.Critical
         if (root.dndActive && !critical) { if (n.transient) n.expire(); return }
@@ -121,6 +127,7 @@ Singleton {
     }
     // A notification left the history: drop its bookkeeping
     function forget(id) {
+        root.read(id)
         if (id in root.times) { const t = Object.assign({}, root.times); delete t[id]; root.times = t }
     }
 
@@ -162,6 +169,7 @@ Singleton {
     // desktop-entry / app name against open windows' app ids.
     function activate(notification) {
         const def = notification.actions.find(a => a.identifier === "default")
+        read(notification.id)
         if (def) def.invoke()
         focusApp(notification)
         hidePopup(notification)
@@ -188,13 +196,13 @@ Singleton {
     function clearAll() {
         for (const n of server.trackedNotifications.values.slice()) n.dismiss()
         root.popups = []
-        root.unread = 0
+        root.unreadIds = []
     }
     function clearApp(appName) {
         for (const n of server.trackedNotifications.values.slice())
             if ((n.appName || "Other") === appName) dismiss(n)
     }
-    function markRead() { root.unread = 0 }
+    function markRead() { root.unreadIds = [] }
 
     // Usable source for a notification's app icon: file path, image URL or icon name
     function iconSource(n) {

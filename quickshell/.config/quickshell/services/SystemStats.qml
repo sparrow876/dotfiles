@@ -14,7 +14,7 @@ Singleton {
     readonly property int interval: 1500
     readonly property int historyLength: 40          // 40 x 1.5 s = 60 s
 
-    // Latest values (null / empty until the first two snapshots arrive)
+    // Latest values (null / empty until the first snapshot arrives)
     property var snap: null
     property real cpu: 0                              // 0..1
     property var cores: []                            // 0..1 each
@@ -78,7 +78,9 @@ Singleton {
 
     Process {
         id: proc
-        command: [Quickshell.shellPath("services/sysstats.sh")]
+        // "first" also measures the counters at its start, so the very first
+        // snapshot already gives CPU usage and rates
+        command: [Quickshell.shellPath("services/sysstats.sh"), root.prev ? "" : "first"]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (!root.active) return       // finished after the panel closed
@@ -91,8 +93,8 @@ Singleton {
 
     function update(s) {
         const now = Date.now()
-        const p = root.prev
-        const dt = p ? (now - root.prevTime) / 1000 : 0
+        const p = root.prev ?? s.before ?? null
+        const dt = root.prev ? (now - root.prevTime) / 1000 : (s.before?.seconds ?? 0)
         snap = s
 
         if (p && dt > 0) {

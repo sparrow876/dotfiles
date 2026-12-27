@@ -57,11 +57,14 @@ PanelWindow {
     readonly property var filtered: {
         const q = query.trim().toLowerCase()
         if (!q) return Keybinds.groups
+        // "alt+shift+r" and "alt shift r" find "ALT + SHIFT + R"
+        const plain = k => k.toLowerCase().replace(/[\s+]+/g, "+")
+        const qk = plain(q)
         const out = []
         for (const g of Keybinds.groups) {
             const catHit = g.category.toLowerCase().includes(q)
             const items = g.items.filter(i => catHit || i.action.toLowerCase().includes(q)
-                                              || i.keys.some(k => k.toLowerCase().includes(q)))
+                                              || i.keys.some(k => plain(k).includes(qk)))
             if (items.length) out.push({ category: g.category, items: items })
         }
         return out
