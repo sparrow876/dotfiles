@@ -38,6 +38,14 @@ local function dropterm_shown()
     local s = hl.get_active_special_workspace()
     return s and s.name == "special:dropterm"
 end
+-- Focus without moving the pointer (the focus dispatcher normally puts it in the
+-- middle of the window): pointer warps are off just for this call.
+local function dropterm_focus(w)
+    local old = hl.get_config("cursor.no_warps")
+    hl.config({ cursor = { no_warps = true } })
+    hl.dispatch(hl.dsp.focus({ window = w }))
+    hl.config({ cursor = { no_warps = old } })
+end
 local function dropterm_toggle()
     local term = dropterm_window()
     -- The window rule only applies when the terminal opens: if it was moved to
@@ -55,12 +63,12 @@ local function dropterm_toggle()
     if not dropterm_shown() then
         hl.dispatch(hl.dsp.workspace.toggle_special("dropterm"))
     end
-    if term then hl.dispatch(hl.dsp.focus({ window = term })) end
+    if term then dropterm_focus(term) end
 end
 hl.on("window.open", function(w)
     -- Only while the dropdown is on screen: focusing a hidden one would open it
     if w and w.class == "dropterm" and dropterm_shown() then
-        hl.dispatch(hl.dsp.focus({ window = w }))
+        dropterm_focus(w)
     end
 end)
 bind(mod .. " + grave", dropterm_toggle, "Apps: Dropdown terminal")

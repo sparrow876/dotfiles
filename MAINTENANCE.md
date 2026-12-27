@@ -960,8 +960,8 @@ root cause, fix, files.
   - Cause: Hyprland only focuses a special workspace's window if the pointer is
     over it or it had focus before; a freshly launched one got no focus at all.
   - Fix (`conf/keybinds.lua`): the bind focuses it on every show, and a
-    `window.open` hook does so on first launch. The focus dispatcher also moves
-    the pointer into the dropdown.
+    `window.open` hook does so on first launch. `cursor.no_warps` is on
+    just for that call, so the pointer stays where it is (user choice).
   - Tested: first launch, hide/show, moved to another workspace, pointer nudged
     outside. `wtype` does not trigger Hyprland binds: test a bind by running its
     function with `hyprctl eval`.
