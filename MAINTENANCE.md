@@ -547,7 +547,7 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   every 10 s `tunnel_ok` + TCP connect to a pushed DNS server (IP4.DNS, port
   53) through tun0; 2 misses or tun0 lost → down/up; notify-send on
   reconnect; gives up after 5 reconnects without 2 healthy minutes, or 3
-  failed `up`s. Why the server first goes silent (after 3–11 min) is unknown:
+  failed `up`s. Why the server first goes silent (after 3–11 min) is mostly band steering (§9, 2026-12-28); for the rest:
   needs OpenVPN --verb 4 (NM's VPN_PLUGIN log level; root) to see the pushed
   ping options and what stops.
 
@@ -955,6 +955,22 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-28** — IISc VPN "keeps dropping" (user report): really ~20 s
+  freezes, the VPN stayed connected.
+  - Cause: the home router's band steering (802.11v; wpa_supplicant logs
+    "WNM: Preferred List Available") moved the laptop between 2.4 and 5 GHz,
+    84 times since 17:18, often every 22 s. Measured: tunnel dead exactly while
+    on 5 GHz (19:59:35-19:59:57), router and internet fine. Likely the router
+    keeps sending the tunnel's UDP replies to the old radio (not proven).
+  - Also explains most older drops: 18 of 26 watcher reconnects on Dec 12-14
+    had a switch in the 45 s before (random moments: 7 %). Not all: 5 were on
+    another Wi-Fi, and Dec 15 had 848 switches without a reconnect.
+  - The watcher misses these: two failed checks take longer than one freeze.
+  - Fix (user approved; NetworkManager profile, not in the repo): home Wi-Fi
+    `802-11-wireless.band bg`. Undo: band `""`. After it: 100 of 100 tunnel
+    probes OK, the router's next steering request was ignored.
+  - Files: system/APPS.md.
 
 - **2026-12-28** — Dropdown terminal (ALT + `) opened without keyboard focus.
   - Cause: Hyprland only focuses a special workspace's window if the pointer is

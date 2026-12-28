@@ -181,6 +181,13 @@ Notes:
   "IISc VPN reconnected". Connections open through the VPN at that moment
   (SSH etc.) break and need reopening; web pages just reload. After 5
   reconnects that don't hold it gives up and tells you.
+- **VPN freezes for ~20 s again and again while the internet works:** the
+  router is moving the laptop between its 2.4 and 5 GHz radios ("band
+  steering"). Keep the laptop on one band for that Wi-Fi:
+  `nmcli connection modify "<Wi-Fi name>" 802-11-wireless.band bg`, then
+  reconnect the Wi-Fi (`bg` = 2.4 GHz, `a` = 5 GHz, `""` = automatic again).
+  Set on the home Wi-Fi since 2026-12-28. Turning band steering off in the
+  router's settings would be the better fix (keeps 5 GHz usable).
 - `iisc-vpn status` shows whether the tunnel really works and whether the
   watcher is on; `iisc-vpn` / `iisc-vpn up` reconnects a dead tunnel by hand.
   Watcher log: `journalctl --user -u iisc-vpn-watch`.
