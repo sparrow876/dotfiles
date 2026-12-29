@@ -543,7 +543,8 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
   later it restarts again, forever (IISc keeps the old session: no
   exit-notify on ping-restart). An NM down/up (SIGTERM → exit-notify) always
   worked. Hence scripts/iisc-vpn-watch.sh (user service iisc-vpn-watch,
-  started by `iisc-vpn up`, stopped by `down`, exits when the VPN is off):
+  started by `iisc-vpn up`, stopped by `down`, exits when the VPN is switched
+  off or the network changed; waits 3 min for a dropped Wi-Fi):
   every 10 s `tunnel_ok` + TCP connect to a pushed DNS server (IP4.DNS, port
   53) through tun0; 2 misses or tun0 lost → down/up; notify-send on
   reconnect; gives up after 5 reconnects without 2 healthy minutes, or 3
@@ -955,6 +956,22 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
+
+- **2026-12-29** — IISc VPN dropped at 11:56 and 11:58 (user report), on 2.4 GHz.
+  - Cause: the router now throws the laptop off 2.4 GHz (kernel: "disassociated
+    … Reason: 37", then "denied authentication (status 1)" for ~18 s): 11:56:16,
+    11:58:54, 12:00:31. Most likely forced band steering: 5 GHz signal was 87
+    there (40 the evening before). Before that, 8 h overnight without a drop.
+  - iisc-vpn-watch.sh: gave up when the Wi-Fi itself dropped, or lost 30 s
+    waiting. Now it waits up to 3 min for the same network, then reconnects;
+    on another network it stops.
+  - iisc-vpn.sh (user request): 2.4 GHz only while connecting and connected,
+    automatic otherwise (`wifi_pin` / `wifi_auto`, `modify --temporary`). The
+    permanent band setting from 2026-12-28 is gone from the profile.
+  - Tested: 13 cases with stand-ins; for real: off = automatic, on = 2.4 GHz.
+    Not tested for real: a Wi-Fi drop with the new watcher. Open: try `band=a`
+    (5 GHz) if the router keeps doing this.
+  - Files: scripts/iisc-vpn.sh, scripts/iisc-vpn-watch.sh, system/APPS.md.
 
 - **2026-12-28** — IISc VPN "keeps dropping" (user report): really ~20 s
   freezes, the VPN stayed connected.

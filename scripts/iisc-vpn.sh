@@ -7,6 +7,8 @@
 #                            (a dead tunnel is reconnected, not disconnected)
 #   iisc-vpn setup [file]    (re)import the .ovpn file from the IISc portal
 #   iisc-vpn up | down | status
+# While it connects and while it's on, a Wi-Fi that offers both 2.4 and 5 GHz is
+# kept on 2.4 GHz (see "Wi-Fi band" below); off the VPN it's automatic again.
 # Your config file comes from https://login.iisc.ac.in → Single sign-on →
 # VPN configuration → SSL VPN configuration → the first "Download for Windows,
 # macOS, Linux" (sslvpn-<you>@iisc.ac.in-client-config.ovpn). It holds your
@@ -59,6 +61,44 @@ tunnel_ok() {
 newest_ovpn() {
   find "$HOME/Downloads" -maxdepth 1 -type f -iname 'sslvpn-*.ovpn' -printf '%T@ %p\n' 2>/dev/null \
     | sort -rn | head -1 | cut -d' ' -f2-
+}
+
+# Wi-Fi band. The home router keeps moving the laptop between its 2.4 and 5 GHz
+# radios, and the tunnel froze on the other radio (2026-12-28, MAINTENANCE §9).
+# The change is --temporary (not saved: a reboot also ends it), only made if
+# the Wi-Fi has both bands and no band set by you; $band_file remembers it.
+# wifi-auto is also called by the watcher when the VPN ends some other way.
+band=bg   # bg = 2.4 GHz, a = 5 GHz
+band_file=${XDG_STATE_HOME:-$HOME/.local/state}/iisc-vpn/wifi-band
+active_wifi() {
+  nmcli -t -f STATE,TYPE,UUID connection show --active | sed -n 's/^activated:802-11-wireless://p' | head -1
+}
+wifi_pin() {
+  local id ssid bands
+  id=$(active_wifi); [[ -n $id ]] || return 0
+  [[ -z $(nmcli -g 802-11-wireless.band connection show uuid "$id") ]] || return 0
+  ssid=$(nmcli -e no -g 802-11-wireless.ssid connection show uuid "$id")
+  bands=$(nmcli -e no -t -f FREQ,SSID device wifi list 2>/dev/null \
+    | S=$ssid awk '{ i = index($0, ":"); if (substr($0, i + 1) == ENVIRON["S"]) print ($1 < 3000 ? "bg" : "a") }' | sort -u | tr '\n' ' ')
+  [[ $bands == "a bg " ]] || return 0
+  say "${dim}Keeping the Wi-Fi on one band for the VPN (it reconnects for a moment)…${off}"
+  mkdir -p -- "${band_file%/*}" && printf '%s\n' "$id" > "$band_file"
+  if ! { nmcli connection modify --temporary uuid "$id" 802-11-wireless.band "$band" \
+         && nmcli --wait 30 connection up uuid "$id"; } >/dev/null 2>&1; then
+    warn "That didn't work; the Wi-Fi stays automatic."
+    wifi_auto
+  fi
+}
+wifi_auto() {
+  local id now
+  [[ -s $band_file ]] || return 0
+  id=$(<"$band_file"); : > "$band_file"
+  [[ $(nmcli -g 802-11-wireless.band connection show uuid "$id" 2>/dev/null) == "$band" ]] || return 0
+  nmcli connection modify uuid "$id" 802-11-wireless.band "" >/dev/null || return 0
+  # takes effect on the next connect; leave another network alone
+  now=$(active_wifi)
+  [[ -n $now && $now != "$id" ]] || nmcli --wait 30 connection up uuid "$id" >/dev/null 2>&1
+  say "${dim}Wi-Fi band: automatic again.${off}"
 }
 
 setup() {
@@ -130,7 +170,7 @@ setup() {
   if ask "Delete the downloaded file? It holds your VPN key, and NetworkManager has its own copy now."; then
     rm -f -- "$file" && ok "Deleted ${file/#$HOME/~}."
   fi
-  ask "Connect now?" && up
+  if ask "Connect now?"; then up; else wifi_auto; fi
   return 0
 }
 
@@ -149,6 +189,7 @@ up() {
     warn "Another VPN (ProtonVPN?) is connected. Disconnect it first: its kill switch can block this one."
     ask "Try anyway?" || return 1
   fi
+  wifi_pin
   local start; start=$(date '+%F %T')
   say "Connecting… ${dim}(the first time nmcli asks for your IISc email password)${off}"
   if nmcli --ask --wait 60 connection up id "$name"; then
@@ -167,6 +208,7 @@ up() {
       | grep -iE 'auth|tls|error|fail|cipher|resolv|timeout|refused' | tail -8 | sed 's/^/    /'
     say "  AUTH_FAILED = wrong email or password. On campus? This VPN is for outside the campus network."
     say "  Ask Claude to look: it can read these logs (your password isn't in them)."
+    wifi_auto
     return 1
   fi
 }
@@ -174,8 +216,8 @@ up() {
 down() {
   # the watcher first, or it would reconnect
   systemctl --user stop iisc-vpn-watch.service 2>/dev/null
-  active || { say "Not connected."; return 0; }
-  nmcli connection down id "$name" >/dev/null && ok "Disconnected."
+  active || { say "Not connected."; wifi_auto; return 0; }
+  nmcli connection down id "$name" >/dev/null && ok "Disconnected." && wifi_auto
 }
 
 status() {
@@ -204,6 +246,7 @@ case ${1:-} in
   up)     up ;;
   down)   down ;;
   status) status ;;
+  wifi-auto) wifi_auto ;;
   "")     if ! exists; then setup; elif active && tunnel_ok; then down; else up; fi ;;
   *)      sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
