@@ -8,7 +8,7 @@
 #   iisc-vpn setup [file]    (re)import the .ovpn file from the IISc portal
 #   iisc-vpn up | down | status
 # While it connects and while it's on, a Wi-Fi that offers both 2.4 and 5 GHz is
-# kept on 2.4 GHz (see "Wi-Fi band" below); off the VPN it's automatic again.
+# kept on 5 GHz (see "Wi-Fi band" below); off the VPN it's automatic again.
 # Your config file comes from https://login.iisc.ac.in → Single sign-on →
 # VPN configuration → SSL VPN configuration → the first "Download for Windows,
 # macOS, Linux" (sslvpn-<you>@iisc.ac.in-client-config.ovpn). It holds your
@@ -64,11 +64,12 @@ newest_ovpn() {
 }
 
 # Wi-Fi band. The home router keeps moving the laptop between its 2.4 and 5 GHz
-# radios, and the tunnel froze on the other radio (2026-12-28, MAINTENANCE §9).
+# radios, which freezes the tunnel, and throws it off 2.4 GHz when 5 GHz is strong
+# (2026-12-28/29, MAINTENANCE §9).
 # The change is --temporary (not saved: a reboot also ends it), only made if
 # the Wi-Fi has both bands and no band set by you; $band_file remembers it.
 # wifi-auto is also called by the watcher when the VPN ends some other way.
-band=bg   # bg = 2.4 GHz, a = 5 GHz
+band=a   # a = 5 GHz, bg = 2.4 GHz
 band_file=${XDG_STATE_HOME:-$HOME/.local/state}/iisc-vpn/wifi-band
 active_wifi() {
   nmcli -t -f STATE,TYPE,UUID connection show --active | sed -n 's/^activated:802-11-wireless://p' | head -1

@@ -970,7 +970,15 @@ root cause, fix, files.
     permanent band setting from 2026-12-28 is gone from the profile.
   - Tested: 13 cases with stand-ins; for real: off = automatic, on = 2.4 GHz.
     First real drop with the new watcher: thrown off 12:09:04, VPN back 12:09:30.
-    Open: try `band=a` (5 GHz) if the router keeps doing this.
+  - Later the same day (user approved): the VPN rule uses 5 GHz (`band=a`), as
+    2.4 GHz was thrown off again at 12:09 and 12:20. 12 min watch on 5 GHz
+    (12:30-12:42): 360 of 360 tunnel probes OK, no steering request, no kick.
+  - Router (made by GX): no band steering switch in the Net or APP menu or on
+    the Device Management page; a new name on WLAN or WLAN5G changes both bands
+    (tried, put back). Only Airtel can turn it off, if at all. A leftover Wi-Fi
+    profile with the `_5G` name exists; harmless.
+  - Known gap: if the Wi-Fi is renamed while the VPN is on, the watcher waits
+    for the old name; `iisc-vpn down` and `up` fixes it.
   - Whose fault (user question): of 30 drops since Dec 12, 22 came within 60 s of
     a radio switch or Wi-Fi disconnect at home; 8 had steady Wi-Fi (2 at home, 6
     on another Wi-Fi), cause unknown: IISc, the provider or that network. 45 s
