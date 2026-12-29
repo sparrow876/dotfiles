@@ -969,8 +969,12 @@ root cause, fix, files.
     automatic otherwise (`wifi_pin` / `wifi_auto`, `modify --temporary`). The
     permanent band setting from 2026-12-28 is gone from the profile.
   - Tested: 13 cases with stand-ins; for real: off = automatic, on = 2.4 GHz.
-    Not tested for real: a Wi-Fi drop with the new watcher. Open: try `band=a`
-    (5 GHz) if the router keeps doing this.
+    First real drop with the new watcher: thrown off 12:09:04, VPN back 12:09:30.
+    Open: try `band=a` (5 GHz) if the router keeps doing this.
+  - Whose fault (user question): of 30 drops since Dec 12, 22 came within 60 s of
+    a radio switch or Wi-Fi disconnect at home; 8 had steady Wi-Fi (2 at home, 6
+    on another Wi-Fi), cause unknown: IISc, the provider or that network. 45 s
+    probe of IISc's public server and both tunnel DNS servers: 0 of 270 failed.
   - Files: scripts/iisc-vpn.sh, scripts/iisc-vpn-watch.sh, system/APPS.md.
 
 - **2026-12-28** — IISc VPN "keeps dropping" (user report): really ~20 s
