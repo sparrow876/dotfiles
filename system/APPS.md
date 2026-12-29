@@ -183,7 +183,7 @@ Notes:
   reconnects that don't hold it gives up and tells you.
 - **Wi-Fi band:** the home router keeps moving the laptop between its 2.4 and
   5 GHz radios ("band steering"), which freezes the VPN for ~20 s each time. So
-  `iisc-vpn` keeps the Wi-Fi on 2.4 GHz while it connects and while the VPN is
+  `iisc-vpn` keeps the Wi-Fi on 5 GHz while it connects and while the VPN is
   on, and makes it automatic again when the VPN goes off (the Wi-Fi reconnects
   for a moment both times). Only on a Wi-Fi with both bands and no band set by
   you; a reboot also resets it. Other band: `band=` in `scripts/iisc-vpn.sh`

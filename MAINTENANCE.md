@@ -957,6 +957,12 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-29** (23:48) — IISc VPN rule to 5 GHz again (`band=a`, user
+  request), near the router: 5 GHz signal 97. 2.4 GHz had held 22:17-23:47,
+  then one kick at 23:47:34. Fits the entry below: the router kicks 2.4 GHz
+  when 5 GHz is strong. Offered: choose the band by signal at each connect.
+  Files: scripts/iisc-vpn.sh, system/APPS.md.
+
 - **2026-12-29** (22:17) — IISc VPN rule back to 2.4 GHz (`band=bg`, user
   request). On 5 GHz the VPN ran 17:40-22:13 without a drop, then the router
   threw the laptop off 5 GHz three times (22:13, 22:14, 22:16) with the 5 GHz
