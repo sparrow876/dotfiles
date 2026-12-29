@@ -183,13 +183,14 @@ Notes:
   reconnects that don't hold it gives up and tells you.
 - **Wi-Fi band:** the home router keeps moving the laptop between its 2.4 and
   5 GHz radios ("band steering"), which freezes the VPN for ~20 s each time. So
-  `iisc-vpn` keeps the Wi-Fi on 5 GHz while it connects and while the VPN is
+  `iisc-vpn` keeps the Wi-Fi on 2.4 GHz while it connects and while the VPN is
   on, and makes it automatic again when the VPN goes off (the Wi-Fi reconnects
   for a moment both times). Only on a Wi-Fi with both bands and no band set by
   you; a reboot also resets it. Other band: `band=` in `scripts/iisc-vpn.sh`
   (`bg` = 2.4 GHz, `a` = 5 GHz).
-- 5 GHz since 2026-12-29: the router throws the laptop off 2.4 GHz for ~18 s
-  when 5 GHz is strong. Far from the router, where 5 GHz is weak, try `band=bg`.
+- Which band holds depends on where you sit: the router throws the laptop off
+  2.4 GHz when 5 GHz is strong (signal ~87) and off 5 GHz when it's weak (~45).
+  Near the router `band=a` is the better one, further away `band=bg`.
   If the Wi-Fi drops, the VPN reconnects as soon as the same Wi-Fi is back.
 - The real fix is turning band steering off in the router (made by GX). Its Net
   menu has no switch, and the two bands can't get different names: changing

@@ -957,6 +957,13 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-29** (22:17) — IISc VPN rule back to 2.4 GHz (`band=bg`, user
+  request). On 5 GHz the VPN ran 17:40-22:13 without a drop, then the router
+  threw the laptop off 5 GHz three times (22:13, 22:14, 22:16) with the 5 GHz
+  signal at 45 (87-90 at noon, when it did the same on 2.4 GHz). So no fixed band
+  is right everywhere. The watcher recovered each time in ~20-26 s.
+  Files: scripts/iisc-vpn.sh, system/APPS.md.
+
 - **2026-12-29** — CP template: `struct DSU` (user's code, comments removed):
   unite, same, size, comps; path compression + union by size; nodes 0..n-1 or
   1..n. Tested against brute force (4000 random cases, both numberings),
