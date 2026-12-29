@@ -257,6 +257,9 @@ starts where `/*cursor*/` is. Shortcuts in it (`int` is `long long` there):
 | `auto dp = vec<int>(n, 2, 2, 2, 0);` | n × 2 × 2 × 2 array, all 0. Sizes first, **start value last**; any number of sizes |
 | `auto g = vec<char>(h, w, '.');` | h × w grid of `.` |
 | `vec<int>(n)` | n zeros (like `vector<int>(n)`) |
+| `DSU d(n);` | groups (union-find) for nodes 1…n or 0…n−1; make a new one per test case |
+| `d.unite(a, b)` | join their groups; `false` if already together |
+| `d.same(a, b)`, `d.size(x)`, `d.comps` | same group? · size of x's group · number of groups |
 
 Careful: `vec<int>(n, m)` is n copies of m (like `vector<int>(n, m)`), not an
 n × m table; that's `vec<int>(n, m, 0)`.

@@ -82,6 +82,30 @@ vector<pair<long long, long long>> factorize(long long x) {
     return f;
 }
 
+struct DSU {
+    vector<int> p, sz;
+    int comps;
+    DSU(int n) : p(n + 1), sz(n + 1, 1), comps(n) {
+        iota(p.begin(), p.end(), 0LL);
+    }
+    int find(int x) {
+        if (p[x] == x) return x;
+        return p[x] = find(p[x]);
+    }
+    bool unite(int a, int b) {
+        a = find(a);
+        b = find(b);
+        if (a == b) return false;
+        if (sz[a] < sz[b]) swap(a, b);
+        p[b] = a;
+        sz[a] += sz[b];
+        comps--;
+        return true;
+    }
+    bool same(int a, int b) { return find(a) == find(b); }
+    int size(int x) { return sz[find(x)]; }
+};
+
 signed main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);

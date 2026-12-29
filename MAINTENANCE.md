@@ -957,6 +957,12 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-29** — CP template: `struct DSU` (user's code, comments removed):
+  unite, same, size, comps; path compression + union by size; nodes 0..n-1 or
+  1..n. Tested against brute force (4000 random cases, both numberings),
+  10^6 nodes incl. chains (3 runs in 104 ms), -Wall -Wextra and ASan/UBSan clean.
+  Files: nvim/.config/nvim/templates/cp.cpp, nvim/CHEATSHEET.md §9.
+
 - **2026-12-29** — IISc VPN dropped at 11:56 and 11:58 (user report), on 2.4 GHz.
   - Cause: the router now throws the laptop off 2.4 GHz (kernel: "disassociated
     … Reason: 37", then "denied authentication (status 1)" for ~18 s): 11:56:16,
