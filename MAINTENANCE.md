@@ -957,6 +957,12 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-30** — CP template: `binpow(a, e)` = a^e without a modulus (user
+  request; powmod always needs one). No squaring after the last bit, so nothing
+  overflows if the result fits. Tested: 9464 cases against Python (negative
+  bases, limits of long long, e up to 10^18 for 0/1/-1), ASan/UBSan clean.
+  Files: nvim/.config/nvim/templates/cp.cpp, nvim/CHEATSHEET.md §9.
+
 - **2026-12-29** (23:48) — IISc VPN rule to 5 GHz again (`band=a`, user
   request), near the router: 5 GHz signal 97. 2.4 GHz had held 22:17-23:47,
   then one kick at 23:47:34. Fits the entry below: the router kicks 2.4 GHz

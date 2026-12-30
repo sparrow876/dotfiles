@@ -11,6 +11,16 @@ auto vec(size_t n, A... a) {
     else return vector(n, vec<T>(a...));
 }
 
+long long binpow(long long a, long long e) {
+    long long r = 1;
+    while (e > 0) {
+        if (e & 1) r *= a;
+        e >>= 1;
+        if (e > 0) a *= a;
+    }
+    return r;
+}
+
 long long powmod(long long a, long long e, long long m) {
     a %= m;
     if (a < 0) a += m;
