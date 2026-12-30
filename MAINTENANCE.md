@@ -957,6 +957,10 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-30** (14:23) — IISc VPN rule to 2.4 GHz (`band=bg`, user request):
+  5 GHz signal down to 50, and the router kicked the laptop off 5 GHz at 14:22:29.
+  Same pattern as on 2026-12-29. Files: scripts/iisc-vpn.sh, system/APPS.md.
+
 - **2026-12-30** — CP template: `binpow(a, e)` = a^e without a modulus (user
   request; powmod always needs one). No squaring after the last bit, so nothing
   overflows if the result fits. Tested: 9464 cases against Python (negative
