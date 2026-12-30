@@ -957,6 +957,10 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-30** (14:46) — IISc VPN rule to 5 GHz (`band=a`, user request): 5 GHz
+  signal back at 90, router kicked the laptop off 2.4 GHz at 14:45:58.
+  Files: scripts/iisc-vpn.sh, system/APPS.md.
+
 - **2026-12-30** (14:23) — IISc VPN rule to 2.4 GHz (`band=bg`, user request):
   5 GHz signal down to 50, and the router kicked the laptop off 5 GHz at 14:22:29.
   Same pattern as on 2026-12-29. Files: scripts/iisc-vpn.sh, system/APPS.md.
