@@ -957,6 +957,20 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-30** — CP mode: after a TLE the program runs on until 10 s in total
+  (`M.tle_run`) and Output shows what it printed (user request). The verdict
+  stays TLE and shows at the time limit; Messages says when it finished or was
+  stopped. A time limit of 10 s or more: stopped at the limit.
+  - A killed program loses what is still in its output buffer, so each program is
+    now linked with cp/flush.cpp: on SIGTERM it prints the buffers of cout and
+    printf, then ends. SIGKILL follows after 0.5 s if it's still there.
+  - Known limit: a program that crashes (RE) still loses its unprinted buffer.
+  - Tested headless (scratch cache, private port): endless loop with cout and
+    with printf, slow but finishing, endless printing before / after the limit,
+    crash after the limit, SIGTERM ignored, kill during the extra time, 11 s limit.
+  - Files: nvim/.config/nvim/lua/cp/{judge.lua,init.lua,flush.cpp},
+    nvim/CHEATSHEET.md §9.
+
 - **2026-12-30** — CP mode compiles with `-D_GLIBCXX_ASSERTIONS` (user
   request): out-of-range `a[i]` on vector/string/array/deque and back() /
   pop_back() on an empty one now give RE instead of passing unnoticed. Plain

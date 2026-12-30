@@ -139,13 +139,17 @@ local function judge_one(p, i, r, input, ans, done)
     if r.err ~= "" then log("error", head .. "/stderr", r.err) end
     done()
   end
-  if r.ole then
+  if r.tle then
+    log("warn", head, r.ole and ("Time Limit Exceeded: stopped after %d ms, it printed more than %d characters"):format(r.ms, judge.output_limit)
+      or r.stopped and ("Time Limit Exceeded: stopped after %d ms, Output has what it printed until then"):format(r.ms)
+      or r.signal ~= 0 and ("Time Limit Exceeded: then crashed after %d ms (signal %d%s)")
+        :format(r.ms, r.signal, SIGNALS[r.signal] and ", " .. SIGNALS[r.signal] or "")
+      or ("Time Limit Exceeded: finished in %d ms, the limit is %d ms"):format(r.ms, p.tl))
+    return finish("TLE")
+  elseif r.ole then
     log("error", head, ("The output of test case #%d is longer than %d characters, so the program was killed")
       :format(i, judge.output_limit))
     return finish("RE")
-  elseif r.tle then
-    log("warn", head, "Time Limit Exceeded")
-    return finish("TLE")
   elseif r.signal ~= 0 then
     log("error", head, ("Execution for test case #%d crashed after %dms (signal %d%s)")
       :format(i, r.ms, r.signal, SIGNALS[r.signal] and ", " .. SIGNALS[r.signal] or ""))
@@ -229,6 +233,11 @@ local function run_tests(which, keep_log)
         if pending == 0 then summary(p, list) end
         if p == P then render() end
       end)
+    end, function(out, ms)
+      if my ~= batch or not running[i] then return end
+      p.tests[i].res = { out = out, ms = ms, verdict = "TLE" }
+      log("warn", ("Runner[%d]"):format(i), ("Time limit reached, running on until %d s for its output"):format(judge.tle_run / 1000))
+      if p == P then render() end
     end)
     if obj then
       running[i] = obj

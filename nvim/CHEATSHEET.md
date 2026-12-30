@@ -205,7 +205,9 @@ always a new line. Press `Ctrl + Space` when you do want suggestions (then
 `Enter` picks one). It's back to normal when CP mode is off.
 
 **Verdicts** (CP Editor's rules): **AC** accepted (green), **WA** wrong answer
-(red), **TLE** still running at the time limit, so it was stopped (yellow),
+(red), **TLE** still running at the time limit (yellow; it may run on until 10
+seconds in total, so Output shows what it prints, and Messages says when it
+finished or was stopped; `Space p k` stops it sooner),
 **RE** crashed or exited with a non-zero code (purple), **\*\*** not checked
 (the test has no Expected, or the program printed nothing). Tests with an empty
 Input are skipped. Messages shows how long each test took, the compiler's

@@ -3,13 +3,14 @@
 --   * the code is saved before compiling; the program goes to a cache folder,
 --     not next to the code (CP Editor: ${tmpdir}/${basename})
 --   * every non-empty test runs at the same time; empty inputs are skipped
---   * a program still running at the time limit is killed: TLE
+--   * a program still running at the time limit: TLE
 --   * a non-zero exit code (crash, failed assert, `return 1`): RE
 --   * more than 500000 characters of output: killed (output limit)
 --   * exit code 0: the output is checked against Expected (only if both
 --     are non-empty, otherwise the verdict stays **): AC or WA
 --   * default checker: "ignore trailing spaces"; testlib-style ones below
--- Two things differ on purpose: programs get an unlimited stack (deep
+-- Three things differ on purpose: after a TLE the program may go on until 10 s
+-- (M.tle_run) so its output can be seen, programs get an unlimited stack (deep
 -- recursion that passes on Codeforces doesn't crash here), and the time limit
 -- from Competitive Companion is used (CP Editor keeps 5000 ms unless told).
 local M = {}
@@ -23,8 +24,13 @@ local M = {}
 -- The file, `-o <program>` and `-I <its folder>` are added like CP Editor does.
 M.compiler = { "g++", "-std=gnu++20", "-O2", "-Wall", "-DLOCAL", "-D_GLIBCXX_ASSERTIONS" }
 M.default_tl = 5000      -- ms, CP Editor's default time limit
+M.tle_run = 10000        -- ms, after a TLE the program is stopped at this time
 M.output_limit = 500000  -- characters, CP Editor's "Output Length Limit"
 M.checker_tl = 30000     -- ms, a custom checker still running then is stopped
+
+-- Compiled into each program: prints what is still in the output buffers when
+-- the program is stopped (SIGTERM)
+local flush = vim.fs.dirname(debug.getinfo(1, "S").source:sub(2)) .. "/flush.cpp"
 
 -- Compilers run as their own process group: g++ starts cc1plus, as, ld, and
 -- stopping only g++ would leave those running. SIGTERM lets g++ remove its
@@ -36,7 +42,7 @@ local function stop_compiler(obj) pcall(vim.uv.kill, -obj.pid, 15) end
 -- with which compiler flags.
 local function version(src)
   local s = vim.uv.fs_stat(src)
-  return s and ("%d.%09d %d %s"):format(s.mtime.sec, s.mtime.nsec, s.size, table.concat(M.compiler, " "))
+  return s and ("%d.%09d %d %s"):format(s.mtime.sec, s.mtime.nsec, s.size, table.concat(M.compiler, " ") .. " " .. flush)
 end
 local function set_version(exe, v)
   if not v then return os.remove(exe .. ".src") end
@@ -75,7 +81,7 @@ function M.compile(src, exe, log, done)
   M.kill_compile()
   local dir = vim.fs.dirname(src)
   vim.fn.mkdir(vim.fs.dirname(exe), "p")
-  local cmd = vim.list_extend(vim.deepcopy(M.compiler), { "-fdiagnostics-color=never", src, "-o", exe, "-I", dir })
+  local cmd = vim.list_extend(vim.deepcopy(M.compiler), { "-fdiagnostics-color=never", src, flush, "-o", exe, "-I", dir })
   log("info", "Compiler", "Compilation has started")
   local compiled = version(src) -- (src may be saved again while this runs)
   set_version(exe, nil)
@@ -118,16 +124,19 @@ function M.limits(mem)
 end
 
 -- Run exe on one input. on_done({ code, signal, ms, out, err, tle, ole }) runs
--- in the main loop. Returns the process (for killing) or nil, error.
-function M.run(exe, dir, input, tl, mem, on_done)
+-- in the main loop. Still running at the time limit: on_tle(output so far, ms),
+-- then it may go on until M.tle_run (on_done has tle = true, and stopped = true
+-- if it didn't end by itself). Returns the process (for killing) or nil, error.
+function M.run(exe, dir, input, tl, mem, on_done, on_tle)
   local out, outlen, err, errlen = {}, 0, {}, 0
-  local tle, ole = false, false
+  local tle, ole, stopped = false, false, false
+  local stop_at = math.max(tl, M.tle_run)
   local obj
   local timer = vim.uv.new_timer()
   local t0 = vim.uv.hrtime()
   -- exec: the program replaces the shell, so killing obj kills the program.
   -- ulimit -t (seconds of CPU) stops it even if Neovim itself is gone.
-  local sh = M.limits(mem) .. ('ulimit -t %d; exec "$0"'):format(math.ceil(tl / 1000) + 2)
+  local sh = M.limits(mem) .. ('ulimit -t %d; exec "$0"'):format(math.ceil(stop_at / 1000) + 2)
   local ok, e = pcall(function()
     obj = vim.system({ "sh", "-c", sh, exe }, {
       cwd = dir,
@@ -154,7 +163,7 @@ function M.run(exe, dir, input, tl, mem, on_done)
       if not timer:is_closing() then timer:close() end
       vim.schedule(function()
         on_done({
-          code = r.code, signal = r.signal, ms = ms, tle = tle, ole = ole,
+          code = r.code, signal = r.signal, ms = ms, tle = tle, ole = ole, stopped = stopped,
           out = table.concat(out), err = table.concat(err),
         })
       end)
@@ -164,9 +173,21 @@ function M.run(exe, dir, input, tl, mem, on_done)
     timer:close()
     return nil, e
   end
+  -- SIGTERM first, so the program prints its buffers (flush.cpp); SIGKILL if
+  -- it is still there half a second later
+  local function stop()
+    stopped = true
+    pcall(obj.kill, obj, 15)
+    timer:start(500, 0, function() pcall(obj.kill, obj, 9) end)
+  end
   timer:start(tl, 0, function()
     tle = true
-    pcall(obj.kill, obj, 9)
+    if stop_at <= tl then return stop() end
+    timer:start(stop_at - tl, 0, stop)
+    if on_tle then
+      local sofar = table.concat(out)
+      vim.schedule(function() on_tle(sofar, tl) end)
+    end
   end)
   return obj
 end
