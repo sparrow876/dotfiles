@@ -17,8 +17,11 @@ local M = {}
 -- Compiler. CP Editor's default is `c++ -Wall`; this adds what judges use
 -- (Codeforces/AtCoder: GNU C++20, -O2) and defines LOCAL, so code inside
 -- `#ifdef LOCAL ... #endif` (debug prints) runs here but not on the judge.
+-- _GLIBCXX_ASSERTIONS: a[i] past the end of a vector, string, array or deque
+-- (also back() / pop_back() on an empty one) stops the program (RE) instead of
+-- passing unnoticed. Not for plain arrays (int a[5]).
 -- The file, `-o <program>` and `-I <its folder>` are added like CP Editor does.
-M.compiler = { "g++", "-std=gnu++20", "-O2", "-Wall", "-DLOCAL" }
+M.compiler = { "g++", "-std=gnu++20", "-O2", "-Wall", "-DLOCAL", "-D_GLIBCXX_ASSERTIONS" }
 M.default_tl = 5000      -- ms, CP Editor's default time limit
 M.output_limit = 500000  -- characters, CP Editor's "Output Length Limit"
 M.checker_tl = 30000     -- ms, a custom checker still running then is stopped
@@ -29,10 +32,11 @@ M.checker_tl = 30000     -- ms, a custom checker still running then is stopped
 local function stop_compiler(obj) pcall(vim.uv.kill, -obj.pid, 15) end
 
 -- Is exe the program compiled from src as it is on disk now? A small file next
--- to the program says which version of src (time, size) it was made from.
+-- to the program says which version of src (time, size) it was made from, and
+-- with which compiler flags.
 local function version(src)
   local s = vim.uv.fs_stat(src)
-  return s and ("%d.%09d %d"):format(s.mtime.sec, s.mtime.nsec, s.size)
+  return s and ("%d.%09d %d %s"):format(s.mtime.sec, s.mtime.nsec, s.size, table.concat(M.compiler, " "))
 end
 local function set_version(exe, v)
   if not v then return os.remove(exe .. ".src") end

@@ -957,6 +957,16 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-30** — CP mode compiles with `-D_GLIBCXX_ASSERTIONS` (user
+  request): out-of-range `a[i]` on vector/string/array/deque and back() /
+  pop_back() on an empty one now give RE instead of passing unnoticed. Plain
+  arrays aren't checked. About 18% slower in a vector-heavy test (1.19 -> 1.42 s).
+  - Also: the "compiled from this version" note next to each program now holds
+    the compiler flags, so programs built with older flags are compiled again.
+  - Tested headless in a scratch cache: 6 bad accesses caught, valid ones pass,
+    flag change makes a program out of date, the template compiles.
+  - Files: nvim/.config/nvim/lua/cp/judge.lua, nvim/CHEATSHEET.md §9.
+
 - **2026-12-30** (14:46) — IISc VPN rule to 5 GHz (`band=a`, user request): 5 GHz
   signal back at 90, router kicked the laptop off 2.4 GHz at 14:45:58.
   Files: scripts/iisc-vpn.sh, system/APPS.md.

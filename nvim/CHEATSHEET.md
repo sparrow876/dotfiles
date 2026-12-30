@@ -213,9 +213,13 @@ errors and warnings, and anything the program printed to `cerr`. After a run
 the first failed test is shown. Compiler errors are also in the quickfix list:
 `]q` / `[q` jump to them in the code.
 
-**Compiler:** `g++ -std=gnu++20 -O2 -Wall -DLOCAL`. `-DLOCAL` means code
-between `#ifdef LOCAL` and `#endif` (debug prints) runs here but not on the
-judge. The stack is as large as the memory limit (up to 1 GB), so deep recursion
+**Compiler:** `g++ -std=gnu++20 -O2 -Wall -DLOCAL -D_GLIBCXX_ASSERTIONS`.
+`-DLOCAL` means code between `#ifdef LOCAL` and `#endif` (debug prints) runs
+here but not on the judge. `-D_GLIBCXX_ASSERTIONS` catches `a[i]` outside a
+`vector`, `string`, `array` or `deque`, and `back()` / `pop_back()` on an empty
+one: the program stops with **RE** and Messages shows a line like `Assertion
+'__n < this->size()' failed` (not which line of yours). It doesn't check plain arrays
+(`int a[5]`). Programs run a bit slower here than on the judge. The stack is as large as the memory limit (up to 1 GB), so deep recursion
 works. The memory limit is the problem's own plus 256 MB (1 GB + 256 MB when it
 isn't known); a program that needs more crashes (**RE**).
 
