@@ -257,6 +257,10 @@ starts where `/*cursor*/` is. Shortcuts in it (`int` is `long long` there):
 | `auto dp = vec<int>(n, 2, 2, 2, 0);` | n × 2 × 2 × 2 array, all 0. Sizes first, **start value last**; any number of sizes |
 | `auto g = vec<char>(h, w, '.');` | h × w grid of `.` |
 | `vec<int>(n)` | n zeros (like `vector<int>(n)`) |
+| `powmod(a, e, m)` | a^e mod m, binary exponentiation (`MOD` = 10⁹+7: `powmod(2, n, MOD)`) |
+| `modinv(a)` | 1/a mod `MOD` (a not a multiple of `MOD`) |
+| `isPrime(n)` | prime test, any 64-bit n |
+| `sieve(N);` then `primes`, `factorize(x)` | primes up to N; prime factors of x ≤ N as (prime, exponent) pairs. Call `sieve` once, before the test cases |
 | `DSU d(n);` | groups (union-find) for nodes 1…n or 0…n−1; make a new one per test case |
 | `d.unite(a, b)` | join their groups; `false` if already together |
 | `d.same(a, b)`, `d.size(x)`, `d.comps` | same group? · size of x's group · number of groups |
