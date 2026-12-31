@@ -242,20 +242,33 @@ Undo: `sudo rm /etc/modprobe.d/nvidia-power.conf && sudo mkinitcpio -P`
 
 ---
 
-## 3. Full-tilt performance profile
+## 3. Power profile: performance on the charger, balanced on battery
 
 `power-profiles-daemon` is installed and would restore whatever profile it last saw.
-Since you want performance always and no profile switching, mask it and pin the HP
-firmware profile with a small unit (boot, resume and charger plug/unplug).
+Mask it and let a small unit set the HP firmware profile instead: `performance`
+when plugged in, `balanced` on battery (at boot, on resume and when the charger is
+plugged in or unplugged).
 
 ```sh
 sudo systemctl mask --now power-profiles-daemon.service
 sudo install -Dm644 system/units/platform-profile-performance.service /etc/systemd/system/platform-profile-performance.service
 sudo install -Dm644 system/units/99-platform-profile.rules /etc/udev/rules.d/99-platform-profile.rules
 sudo systemctl daemon-reload && sudo udevadm control --reload
-sudo systemctl enable --now platform-profile-performance.service
-cat /sys/firmware/acpi/platform_profile          # performance
+sudo systemctl enable platform-profile-performance.service
+sudo systemctl restart platform-profile-performance.service
+cat /sys/firmware/acpi/platform_profile          # performance (plugged in) or balanced (battery)
 ```
+Already installed the older version (performance always)? Only this is needed:
+```sh
+cd ~/dotfiles
+sudo install -Dm644 system/units/platform-profile-performance.service /etc/systemd/system/platform-profile-performance.service
+sudo systemctl daemon-reload
+sudo systemctl restart platform-profile-performance.service
+```
+For a moment, by hand (until the next plug/unplug, resume or reboot):
+`echo quiet | sudo tee /sys/firmware/acpi/platform_profile` (`cool`, `quiet`,
+`balanced`, `performance`).
+
 Undo: `sudo systemctl disable platform-profile-performance.service && sudo rm /etc/systemd/system/platform-profile-performance.service /etc/udev/rules.d/99-platform-profile.rules && sudo systemctl daemon-reload && sudo udevadm control --reload && sudo systemctl unmask power-profiles-daemon.service && sudo systemctl start power-profiles-daemon.service`
 
 ---

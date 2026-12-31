@@ -957,6 +957,21 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-31** — Power profile: performance on the charger, balanced on battery
+  (user's choice; replaces "full tilt always" from CLAUDE.md §1/§2).
+  - Why: fans at ~2200/2000 RPM on battery with the CPU at 33-38 C, 96 % idle
+    and the RTX 3050 asleep; platform_profile was pinned to performance.
+    Likely cause, NOT proven: whether balanced lowers the fans is still to check.
+  - platform-profile-performance.service (name kept, so an update is one file)
+    now reads the charger's `online`; the udev rule already ran it on
+    plug/unplug. No start limit, so a loose plug can't leave the wrong profile.
+  - Tested: systemd-analyze verify; the command as a user unit on stand-in
+    folders (charger on / off / none). PENDING: the user installs it (ROOT-STEPS §3,
+    second block), then check both states and the fans.
+  - Files: system/units/{platform-profile-performance.service,
+    99-platform-profile.rules}, system/ROOT-STEPS.md §3,
+    system/root-steps/3-system.sh, README.md, packages/base.txt.
+
 - **2026-12-30** — CP mode: after a TLE the program runs on until 10 s in total
   (`M.tle_run`) and Output shows what it printed (user request). The verdict
   stays TLE and shows at the time limit; Messages says when it finished or was
@@ -2314,7 +2329,7 @@ root cause, fix, files.
   `echo balanced | sudo tee /sys/firmware/acpi/platform_profile` (re-pinned on
   replug) and measure again. If big: ASK user to switch "full tilt always" to
   performance on AC / balanced on battery (their explicit choice; don't change
-  without a yes).
+  without a yes). DONE 2026-12-31 (see that entry).
 
 - **2026-11-21** — Battery health baseline (user asked; no change made):
   BAT0 (HP "Primary", Li-ion) energy_full 52.65 Wh / energy_full_design

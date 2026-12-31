@@ -149,7 +149,7 @@ Short version:
    downloads, recordings and Steam out of snapshots).
 3. `bash system/root-steps/2-nvidia.sh`, then **reboot**.
 4. Install the AUR helper `yay` (ROOT-STEPS §5.0), then
-   `bash system/root-steps/3-system.sh`: checks, performance profile,
+   `bash system/root-steps/3-system.sh`: checks, power profile,
    multilib, **all packages** (`packages/*.txt`), the user-level
    `./install.sh`, timers, firewall.
 5. `./install.sh` again only if you skipped step 4 or changed something. It's

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ROOT-STEPS 2.3-7, run after the reboot that follows 2-nvidia.sh:
 #   2.3  NVIDIA checks
-#   3    full-tilt performance profile (masks power-profiles-daemon)
+#   3    power profile: performance on AC, balanced on battery (masks power-profiles-daemon)
 #   4    enable multilib + full system upgrade
 #   5    install all packages (install.sh --packages), then user setup (install.sh)
 #   6    paccache + reflector timers
@@ -67,7 +67,7 @@ if ((PROBLEMS)); then
 fi
 
 # --- 3 ---------------------------------------------------------------------
-say "3 Full-tilt performance profile"
+say "3 Power profile (performance on AC, balanced on battery)"
 sudo systemctl mask --now power-profiles-daemon.service
 sudo install -Dm644 "$REPO/system/units/platform-profile-performance.service" \
   /etc/systemd/system/platform-profile-performance.service
@@ -76,7 +76,7 @@ sudo install -Dm644 "$REPO/system/units/99-platform-profile.rules" \
 sudo systemctl daemon-reload
 sudo udevadm control --reload
 sudo systemctl enable platform-profile-performance.service
-sudo systemctl start platform-profile-performance.service
+sudo systemctl restart platform-profile-performance.service
 echo "  platform_profile = $(cat /sys/firmware/acpi/platform_profile)"
 
 # --- 4 ---------------------------------------------------------------------

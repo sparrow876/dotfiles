@@ -14,7 +14,7 @@ sudo
 vim
 wpa_supplicant
 zram-generator
-power-profiles-daemon   # masked on purpose (ROOT-STEPS §3): the platform profile is pinned instead
+power-profiles-daemon   # masked on purpose (ROOT-STEPS §3): a small unit sets the platform profile instead
 ttf-dejavu
 ttf-liberation
 xf86-video-vesa
