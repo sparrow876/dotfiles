@@ -961,13 +961,17 @@ root cause, fix, files.
   (user's choice; replaces "full tilt always" from CLAUDE.md §1/§2).
   - Why: fans at ~2200/2000 RPM on battery with the CPU at 33-38 C, 96 % idle
     and the RTX 3050 asleep; platform_profile was pinned to performance.
-    Likely cause, NOT proven: whether balanced lowers the fans is still to check.
+    The profile was NOT the cause: 2 min 18 s on balanced (CPU 30-35 C, dGPU
+    asleep), fans still ~2200/2000 RPM.
+  - OPEN: the fans. Next suspect: the BIOS option "Fan Always On" (HP forum: listed
+    on a 15-fa0033dx; one 15-fa owner still had a minimum speed with it off).
+    hp-bioscfg shows only Sure_Start here, so the user has to look in the BIOS.
   - platform-profile-performance.service (name kept, so an update is one file)
     now reads the charger's `online`; the udev rule already ran it on
     plug/unplug. No start limit, so a loose plug can't leave the wrong profile.
   - Tested: systemd-analyze verify; the command as a user unit on stand-in
-    folders (charger on / off / none). PENDING: the user installs it (ROOT-STEPS §3,
-    second block), then check both states and the fans.
+    folders (charger on / off / none). Installed by the user 14:01:34: balanced on
+    battery confirmed. PENDING: performance after plugging in.
   - Files: system/units/{platform-profile-performance.service,
     99-platform-profile.rules}, system/ROOT-STEPS.md §3,
     system/root-steps/3-system.sh, README.md, packages/base.txt.
