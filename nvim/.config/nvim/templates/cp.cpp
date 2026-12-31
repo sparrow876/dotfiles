@@ -92,6 +92,20 @@ vector<pair<long long, long long>> factorize(long long x) {
     return f;
 }
 
+vector<long long> divisors(long long x) {
+    vector<long long> d = {1};
+    for (auto [p, e] : factorize(x)) {
+        size_t n = d.size();
+        long long pw = 1;
+        while (e--) {
+            pw *= p;
+            for (size_t i = 0; i < n; i++) d.push_back(d[i] * pw);
+        }
+    }
+    sort(d.begin(), d.end());
+    return d;
+}
+
 struct DSU {
     vector<int> p, sz;
     int comps;

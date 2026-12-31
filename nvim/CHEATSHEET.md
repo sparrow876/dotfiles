@@ -268,6 +268,7 @@ starts where `/*cursor*/` is. Shortcuts in it (`int` is `long long` there):
 | `modinv(a)` | 1/a mod `MOD` (a not a multiple of `MOD`) |
 | `isPrime(n)` | prime test, any 64-bit n |
 | `sieve(N);` then `primes`, `factorize(x)` | primes up to N; prime factors of x ≤ N as (prime, exponent) pairs. Call `sieve` once, before the test cases |
+| `divisors(x)` | all divisors of x in increasing order, 1 and x included (x ≤ N, after `sieve(N)`) |
 | `DSU d(n);` | groups (union-find) for nodes 1…n or 0…n−1; make a new one per test case |
 | `d.unite(a, b)` | join their groups; `false` if already together |
 | `d.same(a, b)`, `d.size(x)`, `d.comps` | same group? · size of x's group · number of groups |

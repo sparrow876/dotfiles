@@ -957,6 +957,12 @@ log entry (§9), update README/cheat sheets/ROOT-STEPS if they describe it.
 Newest first. Format: date — what broke / what changed, after which update,
 root cause, fix, files.
 
+- **2026-12-31** — CP template: `divisors(x)` = all divisors in increasing
+  order, built from factorize, so x <= N after sieve(N) (user request). Tested:
+  every x from 1 to 10^6 against a brute-force count and sum of divisors, plus
+  order and divisibility (0.3 s for all); ASan/UBSan and -Wall -Wextra clean.
+  Files: nvim/.config/nvim/templates/cp.cpp, nvim/CHEATSHEET.md §9.
+
 - **2026-12-31** — Power profile: performance on the charger, balanced on battery
   (user's choice; replaces "full tilt always" from CLAUDE.md §1/§2).
   - Why: fans at ~2200/2000 RPM on battery with the CPU at 33-38 C, 96 % idle
